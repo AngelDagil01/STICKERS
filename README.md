@@ -8,3 +8,5 @@ V14: vinculación móvil por número, vista del código, acceso a la app y compr
 V16: vinculación por número mediante activación DOM del control visible, sin depender de su posición en el viewport. Envío y conversión sin cambios. Prueba real pendiente.
 
 V17: vinculación manual en visor interactivo integrado. El botón por número ya no ejecuta /api/pair. Selecciona país, escribe número mediante el control de texto y pulsa Next en la captura. El código se muestra en la sesión real; prueba móvil pendiente. Mantener acceso privado.
+
+V18: vinculación manual interactiva. El endpoint automático antiguo se desactiva. Confirmar versión V18 en la cabecera; recargar sin caché. Pulsar Log in with phone number, elegir país, tocar campo telefónico, insertar texto y pulsar Next. No se ha probado con cuenta real.
