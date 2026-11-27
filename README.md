@@ -2,3 +2,5 @@
 Sube todos los archivos a GitHub y conserva PORT=8765 y STUDIO_ACCESS_KEY (clave larga, rotar si fue expuesta). No subas credenciales Firebase. La pestaña externa admite clics, desplazamiento y texto en la sesión del propio visitante; bloquea interacción durante el envío. El progreso es ponderado por etapas y fotogramas, no porcentaje de bytes; 100% solo con ACK. La vista integrada no abre chats automáticamente: evita interferir con el envío. Abre manualmente el chat en la pestaña externa para verificar. El envío conserva el identificador seleccionado y no reintenta automáticamente. Integración no oficial sin prueba de WhatsApp real. No abrir al público sin auditoría de seguridad.
 
 V13: captura de video mediante canvas; no se elimina la sesión por errores de conversión. Un reinicio de Railway todavía pierde las sesiones en memoria.
+
+V14: vinculación móvil por número, vista del código, acceso a la app y comprobación al regresar. El código solo se muestra como texto si WhatsApp expone data-link-code; de lo contrario se conserva la captura. No se modifica el conversor ni el envío de V13. Requiere prueba real en Android/iOS.
