@@ -4,3 +4,5 @@ Sube todos los archivos a GitHub y conserva PORT=8765 y STUDIO_ACCESS_KEY (clave
 V13: captura de video mediante canvas; no se elimina la sesión por errores de conversión. Un reinicio de Railway todavía pierde las sesiones en memoria.
 
 V14: vinculación móvil por número, vista del código, acceso a la app y comprobación al regresar. El código solo se muestra como texto si WhatsApp expone data-link-code; de lo contrario se conserva la captura. No se modifica el conversor ni el envío de V13. Requiere prueba real en Android/iOS.
+
+V16: vinculación por número mediante activación DOM del control visible, sin depender de su posición en el viewport. Envío y conversión sin cambios. Prueba real pendiente.
