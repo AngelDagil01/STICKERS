@@ -129,7 +129,7 @@
     if (!chatId) return null;
     try {
       const CC = ns('WAWebChatCollection').ChatCollection;
-      return CC.get(chatId) || null;
+      return CC.get(chatId) || (typeof CC.getModelsArray==='function'?CC.getModelsArray():CC.models||[]).find(c=>String(c.id?._serialized||c.id)===chatId) || null;
     } catch {
       return null;
     }
@@ -359,7 +359,9 @@
       await openForwardDialog(res.msg);
     }
 
-    return { chat, msg: res.msg };
+    prog('Esperando confirmación de WhatsApp…');
+    let ack=null; if(res.msg) { try { ack=await waitForAck(res.msg,20000); } catch(e) { throw e; } }
+    return { chat, msg: res.msg, ack, confirmed:typeof ack==='number' && ack>=ns('WAWebAck').ACK.SENT }; 
   }
 
   window.SCSSender = {
