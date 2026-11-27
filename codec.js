@@ -728,10 +728,11 @@
     vid.muted = true;
     vid.playsInline = true;
     const url = URL.createObjectURL(videoSourceFile);
-    vid.src = url;
     await new Promise((res, rej) => {
-      vid.onloadeddata = res;
-      vid.onerror = () => rej(new Error('No se pudo leer el video'));
+      const timer=setTimeout(()=>rej(new Error('Tiempo agotado al abrir el video')),15000);
+      vid.onloadeddata=()=>{clearTimeout(timer);res()};
+      vid.onerror=()=>{clearTimeout(timer);rej(new Error('No se pudo leer el video'))};
+      vid.src=url;
     });
 
     const vDur = Number.isFinite(vid.duration) && vid.duration > 0 ? vid.duration : dur;
@@ -739,10 +740,9 @@
     try {
       for (let i = 0; i < count; i++) {
         const t = ((i * frameDurMs) / 1000) % vDur;
-        await new Promise((res) => {
-          const to = setTimeout(res, 1500);
-          vid.addEventListener('seeked', () => { clearTimeout(to); res(); }, { once: true });
-          vid.currentTime = t;
+        if(Math.abs(vid.currentTime-t)>0.002) await new Promise((res,rej) => {
+          const done=()=>{clearTimeout(to);res()}; const to=setTimeout(()=>{vid.removeEventListener('seeked',done);rej(new Error('No se pudo extraer el fotograma '+(i+1)))},3000);
+          vid.addEventListener('seeked',done,{once:true});vid.currentTime=t;
         });
         const bmp = await createImageBitmap(vid);
         bitmaps.push({ source: bmp, closeSource: true, tSec: 0, durationMs: frameDurMs });
@@ -796,14 +796,14 @@
     }
 
     const attempts = [
-      { side: 512, fps: 12, quality: 0.72 },
-      { side: 384, fps: 12, quality: 0.65 },
-      { side: 320, fps: 10, quality: 0.58 },
-      { side: 256, fps: 10, quality: 0.50 },
+      { side: 512, fps: 8, quality: 0.72 },
+      { side: 384, fps: 8, quality: 0.65 },
+      { side: 320, fps: 8, quality: 0.58 },
+      { side: 256, fps: 8, quality: 0.50 },
       { side: 256, fps: 8, quality: 0.36 },
     ];
 
-    const baseFps = 12;
+    const baseFps = 8;
     const rawFrames = await captureBitmaps({ mediaFile, mediaKind, durationSec, fps: baseFps, opts, onProgress });
 
     try {
@@ -821,6 +821,7 @@
           const b = await canvas.convertToBlob({ type: 'image/webp', quality });
           const { bitstream, hasAlpha } = extractBitstreamChunks(new Uint8Array(await b.arrayBuffer()));
           encodedFrames.push({ bitstream, hasAlpha, durationMs: rf.durationMs * step });
+          onProgress?.(0.5+0.45*(a+(i+1)/sampled.length)/attempts.length);
         }
 
         const outBytes = buildAnimatedWebp(encodedFrames, side, exifBytes);

@@ -267,12 +267,13 @@
     const ACK = ns('WAWebAck').ACK;
     const t0 = Date.now();
     while (Date.now() - t0 < timeoutMs) {
-      const a = msg.ack;
+      let current=msg;try{current=ns('WAWebMsgCollection').MsgCollection.get(msg.id)||msg}catch{}
+      const a = current.ack;
       if (a >= ACK.SENT) return a;
       if (a < 0) throw new Error(`Error al enviar el mensaje (ack ${a})`);
       await new Promise((r) => setTimeout(r, 300));
     }
-    return msg.ack;
+    try{return ns('WAWebMsgCollection').MsgCollection.get(msg.id)?.ack??msg.ack}catch{return msg.ack}
   }
 
   async function openForwardDialog(msg) {
