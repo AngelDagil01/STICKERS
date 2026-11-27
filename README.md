@@ -1,2 +1,4 @@
 # Sticker Studio V12 (prueba privada)
 Sube todos los archivos a GitHub y conserva PORT=8765 y STUDIO_ACCESS_KEY (clave larga, rotar si fue expuesta). No subas credenciales Firebase. La pestaña externa admite clics, desplazamiento y texto en la sesión del propio visitante; bloquea interacción durante el envío. El progreso es ponderado por etapas y fotogramas, no porcentaje de bytes; 100% solo con ACK. La vista integrada no abre chats automáticamente: evita interferir con el envío. Abre manualmente el chat en la pestaña externa para verificar. El envío conserva el identificador seleccionado y no reintenta automáticamente. Integración no oficial sin prueba de WhatsApp real. No abrir al público sin auditoría de seguridad.
+
+V13: captura de video mediante canvas; no se elimina la sesión por errores de conversión. Un reinicio de Railway todavía pierde las sesiones en memoria.

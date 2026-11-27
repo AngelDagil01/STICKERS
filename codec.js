@@ -727,6 +727,9 @@
     const vid = document.createElement('video');
     vid.muted = true;
     vid.playsInline = true;
+    vid.preload = "auto";
+    vid.style.cssText="position:fixed;left:-9999px;width:2px;height:2px";
+    document.body.appendChild(vid);
     const url = URL.createObjectURL(videoSourceFile);
     await new Promise((res, rej) => {
       const timer=setTimeout(()=>rej(new Error('Tiempo agotado al abrir el video')),15000);
@@ -744,13 +747,21 @@
           const done=()=>{clearTimeout(to);res()}; const to=setTimeout(()=>{vid.removeEventListener('seeked',done);rej(new Error('No se pudo extraer el fotograma '+(i+1)))},3000);
           vid.addEventListener('seeked',done,{once:true});vid.currentTime=t;
         });
-        const bmp = await createImageBitmap(vid);
+        // Snapshot decoded pixels rather than constructing a bitmap from a video element.
+        const deadline=performance.now()+5000;
+        while(vid.seeking || vid.readyState<2 || !vid.videoWidth){
+          if(performance.now()>deadline)throw Error('Fotograma '+(i+1)+' no disponible');
+          await new Promise(r=>setTimeout(r,40));
+        }
+        const bmp=document.createElement('canvas');
+        bmp.width=vid.videoWidth; bmp.height=vid.videoHeight;
+        bmp.getContext('2d').drawImage(vid,0,0);
         bitmaps.push({ source: bmp, closeSource: true, tSec: 0, durationMs: frameDurMs });
         onProgress?.(0.1 + 0.35 * (i / count));
       }
       return bitmaps;
     } finally {
-      URL.revokeObjectURL(url);
+      vid.pause(); vid.remove(); URL.revokeObjectURL(url);
     }
   }
 
