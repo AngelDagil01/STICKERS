@@ -19,7 +19,7 @@
     if (typeof window.require !== 'function') {
       throw new Error('Cargador de módulos de WhatsApp Web no disponible todavía');
     }
-    return window.require(name);
+    const m=window.require(name); if(!m)throw new Error(`Módulo ${name} no disponible`); return m;
   }
 
   function def(name) {
