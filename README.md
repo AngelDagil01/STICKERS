@@ -6,3 +6,5 @@ V13: captura de video mediante canvas; no se elimina la sesión por errores de c
 V14: vinculación móvil por número, vista del código, acceso a la app y comprobación al regresar. El código solo se muestra como texto si WhatsApp expone data-link-code; de lo contrario se conserva la captura. No se modifica el conversor ni el envío de V13. Requiere prueba real en Android/iOS.
 
 V16: vinculación por número mediante activación DOM del control visible, sin depender de su posición en el viewport. Envío y conversión sin cambios. Prueba real pendiente.
+
+V17: vinculación manual en visor interactivo integrado. El botón por número ya no ejecuta /api/pair. Selecciona país, escribe número mediante el control de texto y pulsa Next en la captura. El código se muestra en la sesión real; prueba móvil pendiente. Mantener acceso privado.
