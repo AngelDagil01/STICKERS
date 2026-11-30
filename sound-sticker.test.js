@@ -1,0 +1,3 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {boundedSeconds,handleSoundSticker} from './sound-sticker.js';
+test('límite estricto de 25 segundos',()=>{assert.equal(boundedSeconds(26),25);assert.equal(boundedSeconds(3.5),3.5);for(const x of [0,-1,'nan',Infinity])assert.throws(()=>boundedSeconds(x))});
+test('no sustituye errores por MP4 ni envía sin video',async()=>{let replies=[],sent=false;await handleSoundSticker({msg:{hasMedia:false},reply:async t=>replies.push(t),sendSticker:async()=>sent=true});assert.equal(sent,false);assert.match(replies[0],/video con sonido/)});

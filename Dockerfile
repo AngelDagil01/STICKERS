@@ -1,8 +1,9 @@
-FROM node:22-bookworm
+FROM node:22-bookworm-slim
+ENV PUPPETEER_SKIP_DOWNLOAD=true CHROME_PATH=/usr/bin/chromium DATA_DIR=/data NODE_ENV=production
+RUN apt-get update && apt-get install -y --no-install-recommends chromium ffmpeg ca-certificates fonts-liberation && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY package.json ./
-RUN npm install --omit=dev && npx playwright install --with-deps chromium
+COPY package*.json ./
+COPY scripts ./scripts
+RUN npm ci --omit=dev
 COPY . .
-ENV PORT=8765
-EXPOSE 8765
-CMD ["npm","start"]
+CMD ["node","server.js"]
