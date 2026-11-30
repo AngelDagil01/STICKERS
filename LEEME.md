@@ -1,3 +1,12 @@
+# V5.2 — lista ligera y activación directa
+Sube TODO el contenido de este ZIP a GitHub. Conserva variables, volumen y comando de inicio configurado. Tras desplegar recarga con Ctrl+F5: debe decir DAGIL V5.2.
+
+Escribe *DAGIL activar DENTRO del grupo desde el número vinculado. Activa ese grupo y selecciona ese número como principal. Otros miembros, incluidos administradores, no pueden activarlo así. Si hay dos números vinculados y ambos escriben activar, el último seleccionado será el principal. Después prueba *DAGIL ping y abre el panel → Actualizar grupos para ajustar los switches y guardar.
+
+La lista ahora solo lee identificadores y nombres desde los chats cargados en WhatsApp Web, sin actualizar en red metadatos ni mensajes. Si el navegador entero deja de responder, la lectura puede seguir fallando: no se declara éxito ni se inventan grupos. Los mensajes recientes de grupos permiten descubrirlos aunque falle la lista completa. No se responde en grupos sin activar. Los comandos también leen los participantes cargados localmente para evitar la consulta pesada. WhatsApp sigue validando las operaciones reales de moderación.
+
+Se mantienen los permisos, firma y audio experimental de versiones anteriores. No se ha enviado ningún mensaje real ni conectado a la cuenta del usuario durante las pruebas. Verifica activación y respuesta tras actualizar Railway.
+
 # Corrección V5.1: guardar grupos sin bloqueo
 Reemplaza todos los archivos del repositorio con el contenido de este ZIP, incluidas public y scripts. Conserva las variables, el volumen y el comando de arranque de limpieza de bloqueos que configuraste en Railway. No borres las sesiones.
 

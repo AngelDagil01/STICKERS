@@ -1,5 +1,5 @@
 import {pathToFileURL} from 'node:url';
-import {withTimeout,collectGroups} from './connection.js';
+import {withTimeout,collectGroups,readGroupSnapshot} from './connection.js';
 import {handleSoundSticker} from './sound-sticker.js';
 import {extra,incomingMedia,wrongCommand} from './extras.js';
 import express from 'express';import QRCode from 'qrcode';import ww from 'whatsapp-web.js';import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import {parseCommand,chosenBot,configGroup,menu,styled,commandAllowed,acceptMessage} from './core.js';
@@ -28,7 +28,7 @@ const clients=new Map(),states=new Map(numbers.map(n=>[n,{status:'detenido',qr:n
 app.get('/health',(req,res)=>res.json({ok:true}));app.use(express.static('public'));
 app.post('/api/login',(req,res)=>{let ip=req.ip,now=Date.now(),rate=loginAttempts.get(ip);if(!rate||rate.until<now)rate={n:0,until:now+900000};rate.n++;loginAttempts.set(ip,rate);if(rate.n>8)return res.status(429).json({error:'Espera 15 minutos antes de volver a intentar.'});const input=Buffer.from(String(req.body.password||'')),expected=Buffer.from(password);if(input.length!==expected.length||!crypto.timingSafeEqual(input,expected))return res.status(401).json({error:'Contraseña incorrecta'});const token=crypto.randomBytes(32).toString('hex');sessions.set(token,now+8*3600000);res.cookie('panel',token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',maxAge:8*3600000});res.json({ok:true})});
 app.use('/api',(req,res,next)=>{if(req.method!=='GET'&&req.headers.origin){const origin=new URL(req.headers.origin);if(origin.host!==req.get('host'))return res.status(403).json({error:'Origen no permitido'})}const token=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('panel='))?.slice(6);if(!token||!sessions.has(token)||sessions.get(token)<Date.now())return res.status(401).json({error:'Inicia sesión en el panel'});req.panelToken=token;next()});
-app.post('/api/logout',(req,res)=>{sessions.delete(req.panelToken);res.clearCookie('panel');res.json({ok:true})});app.get('/api/status',(req,res)=>res.json({numbers:numbers.map(number=>({number,...states.get(number)})),name:'DAGIL'}));
+app.post('/api/logout',(req,res)=>{sessions.delete(req.panelToken);res.clearCookie('panel');res.json({ok:true})});app.get('/api/status',(req,res)=>res.json({numbers:numbers.map(number=>({number,...states.get(number)})),name:'DAGIL',version:'5.2.0'}));
 const asyncRoute=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 app.post('/api/start',asyncRoute(async(req,res)=>{let n=String(req.body.number);if(!numbers.includes(n))return res.status(400).json({error:'Número no configurado'});if(clients.has(n))return res.status(409).json({error:'La sesión ya está iniciando o activa. Revisa su estado.'});start(n);res.json({ok:true})}));
 app.post('/api/code',asyncRoute(async(req,res)=>{const n=String(req.body.number),c=clients.get(n),s=states.get(n);if(!c||!s?.qr)throw Error('Primero inicia la conexión y espera a que aparezca el QR');if(s.status==='conectado')throw Error('Ya está vinculado');s.code=await withTimeout(c.requestPairingCode(n,true),20000,'WhatsApp no respondió al código. Prueba el QR.');res.json({code:s.code})}));
@@ -37,7 +37,11 @@ const knownGroups=new Map();
 app.get('/api/groups',asyncRoute(async(req,res)=>{
  const entries=[...clients].filter(([number])=>states.get(number)?.status==='conectado');
  if(!entries.length)return res.json({groups:[],warnings:[{error:'No hay un número conectado todavía. Revisa su estado arriba.'}]});
- const result=await collectGroups(entries);for(const g of result.groups)knownGroups.set(g.id,{numbers:g.numbers,at:Date.now()});res.json({...result,groups:result.groups.map(g=>({...configGroup(db,g.id),...g}))});
+ const result=await collectGroups(entries,8000);
+ for(const g of result.groups)knownGroups.set(g.id,{numbers:g.numbers,name:g.name,at:Date.now()});
+ const rows=new Map(result.groups.map(g=>[g.id,g]));
+ for(const [id,g] of knownGroups){const available=g.numbers.filter(n=>states.get(n)?.status==='conectado');if(!rows.has(id)&&available.length&&Date.now()-g.at<1800000)rows.set(id,{id,name:g.name||'Grupo detectado',numbers:available})}
+ res.json({...result,groups:[...rows.values()].map(g=>({...configGroup(db,g.id),...g}))});
 }));
 app.post('/api/group',asyncRoute(async(req,res)=>{const {id,primary,enabled,welcome,antilink,antispam,permissions}=req.body;if(!/^\d[\d-]*@g\.us$/.test(id||''))throw Error('Grupo inválido');const c=clients.get(primary);if(!c||states.get(primary)?.status!=='conectado')throw Error('Selecciona un número conectado');const observed=knownGroups.get(id);if(!observed||Date.now()-observed.at>1800000||!observed.numbers.includes(primary))throw Error('Actualiza los grupos antes de guardar; hay que confirmar que ese número pertenece al grupo.');Object.assign(configGroup(db,id),{primary,enabled:!!enabled,welcome:!!welcome,antilink:!!antilink,antispam:!!antispam});if(permissions){for(const k of ['stickers','games','search','humor','coins'])if(typeof permissions[k]==='boolean')configGroup(db,id).permissions[k]=permissions[k]}save();res.json({ok:true})}));
 const reconnectTimers=new Map();
@@ -63,7 +67,15 @@ function start(n){
 }
 app.post('/api/restart',asyncRoute(async(req,res)=>{const n=String(req.body.number);if(!numbers.includes(n))throw Error('Número inválido');await stop(n);start(n);res.json({ok:true})}));
 const ready=()=>numbers.filter(n=>states.get(n)?.status==='conectado');
-async function handle(c,n,msg){if(!acceptMessage(msg))return;const groupId=msg.fromMe?msg.to:msg.from;const g=db.groups[groupId];if(!g?.enabled||chosenBot(g,ready())!==n)return;const key=msg.id._serialized;if(processed.has(key))return;processed.set(key,Date.now());const chat=await withTimeout(msg.getChat(),15000),isOwner=!!msg.fromMe,sender=isOwner?c.info.wid._serialized:(msg.author||groupId);const isAdmin=chat.participants.some(p=>p.id._serialized===sender&&(p.isAdmin||p.isSuperAdmin));const ownIds=new Set([c.info.wid._serialized]);if(!chat.participants.some(p=>ownIds.has(p.id._serialized))){try{for(const row of await withTimeout(c.getContactLidAndPhone([c.info.wid._serialized]),5000)){if(row.lid)ownIds.add(row.lid);if(row.pn)ownIds.add(row.pn)}}catch{}}const botAdmin=chat.participants.some(p=>ownIds.has(p.id._serialized)&&(p.isAdmin||p.isSuperAdmin));const text=msg.body||'';
+async function handle(c,n,msg){if(!acceptMessage(msg))return;const groupId=msg.fromMe?msg.to:msg.from;
+ if(states.get(n)?.status!=='conectado')return;
+ const observed=knownGroups.get(groupId);knownGroups.set(groupId,{name:observed?.name||'Grupo '+groupId.split('@')[0],numbers:[...new Set([...(observed?.numbers||[]),n])],at:Date.now()});
+ const activation=parseCommand(msg.body);
+ if(msg.fromMe&&activation?.command==='activar'){
+  const activationKey=msg.id._serialized;if(processed.has(activationKey))return;processed.set(activationKey,Date.now());
+  const config=configGroup(db,groupId);Object.assign(config,{enabled:true,primary:n});save();return c.sendMessage(groupId,'Grupo activado para este número. Usa *DAGIL menu. Puedes ajustar los permisos desde el panel.');
+ }
+ const g=db.groups[groupId];if(!g?.enabled||chosenBot(g,ready())!==n)return;const key=msg.id._serialized;if(processed.has(key))return;processed.set(key,Date.now());const chat=c.pupPage?new ww.GroupChat(c,await withTimeout(c.pupPage.evaluate(readGroupSnapshot,groupId),8000)):await withTimeout(msg.getChat(),15000),isOwner=!!msg.fromMe,sender=isOwner?c.info.wid._serialized:(msg.author||groupId);const isAdmin=chat.participants.some(p=>p.id._serialized===sender&&(p.isAdmin||p.isSuperAdmin));const ownIds=new Set([c.info.wid._serialized]);if(!chat.participants.some(p=>ownIds.has(p.id._serialized))){try{for(const row of await withTimeout(c.getContactLidAndPhone([c.info.wid._serialized]),5000)){if(row.lid)ownIds.add(row.lid);if(row.pn)ownIds.add(row.pn)}}catch{}}const botAdmin=chat.participants.some(p=>ownIds.has(p.id._serialized)&&(p.isAdmin||p.isSuperAdmin));const text=msg.body||'';
 if(!isOwner&&!isAdmin&&g.antilink&&/chat\.whatsapp\.com\//i.test(text)){if(botAdmin)await msg.delete(true);return c.sendMessage(groupId,'⚠️ No se permiten enlaces de invitación a otros grupos.')}
 if(!isOwner&&!isAdmin&&g.antispam){let k=groupId+sender,a=(spam.get(k)||[]).filter(t=>Date.now()-t<10000);a.push(Date.now());spam.set(k,a);if(a.length>6){if(botAdmin)await msg.delete(true);if(a.length===7)await c.sendMessage(groupId,'⚠️ Envía los mensajes con más calma, por favor.');return}}
 const sessionKey=groupId+':'+sender;

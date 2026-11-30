@@ -15,7 +15,7 @@ export function chosenBot(group,ready){if(group.primary)return ready.includes(gr
 export const memberDefaults={stickers:true,games:true,search:true,humor:true,coins:true};
 export function configGroup(db,id){const g=db.groups[id]??={enabled:false,primary:null,welcome:false,antilink:false,antispam:false,warnings:{},limit:3};g.permissions={...memberDefaults,...g.permissions};return g}
 export function commandPermission(q){
- if(['bot','principal','welcome','antilink','antispam','warn','warns','unwarn','kick','abrir','cerrar','link','todos'].includes(q))return 'owner';
+ if(['activar','bot','principal','welcome','antilink','antispam','warn','warns','unwarn','kick','abrir','cerrar','link','todos'].includes(q))return 'owner';
  if(['s','sticker','toimg','stickeraudio','stikeraudio','sa','audiosticker','fragmento'].includes(q))return 'stickers';
  if(['juegos','trivia','adivinanza','respuesta','ahorcado','letra','dado','moneda','8ball','ppt'].includes(q))return 'games';
  if(['buscar','imagen','musica','video','buscarayuda'].includes(q))return 'search';
@@ -47,5 +47,5 @@ export const menu=`🤖 *DAGIL · MENÚ*\nNo sabía el sabor umami
 💰 *Monedas virtuales*
 *DAGIL daily · *DAGIL balance · *DAGIL top
 
-Solo responde en los grupos activados desde el panel.
+Activa el grupo desde el panel o escribiendo *DAGIL activar desde el número vinculado.
 Los permisos de miembros se controlan con switches por grupo. Sticker con audio: experimental, máximo 25 segundos.`;
