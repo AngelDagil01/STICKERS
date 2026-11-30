@@ -1,3 +1,12 @@
+# Corrección V5.1: guardar grupos sin bloqueo
+Reemplaza todos los archivos del repositorio con el contenido de este ZIP, incluidas public y scripts. Conserva las variables, el volumen y el comando de arranque de limpieza de bloqueos que configuraste en Railway. No borres las sesiones.
+
+Tras desplegar, recarga con Ctrl+F5. El pie debe decir DAGIL V5.1. Espera a conectado, pulsa Actualizar grupos, activa tu grupo y pulsa Guardar configuración. Debe mostrar Guardado.
+
+El guardado ya no llama a getChatById: comprueba la pertenencia del número mediante la lista de grupos obtenida en el servidor durante los últimos 30 minutos. Los switches y la activación se escriben directamente en el archivo de configuración. No se aceptan grupos arbitrarios ni números que no pertenezcan a la lista observada.
+
+Conserva permisos de V5, administración solo desde el número vinculado principal y stickers con sonido experimentales. No se ha comprobado la cuenta real de WhatsApp ni el despliegue del usuario. Pruebas locales verifican guardado, persistencia y rechazo de un grupo no observado incluso si la consulta de un chat se bloquea.
+
 # DAGIL V5 — Railway
 
 ## Actualizar sin borrar las sesiones
