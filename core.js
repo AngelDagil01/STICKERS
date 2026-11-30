@@ -12,11 +12,24 @@ export function signed(text){
 export const intros=['Aquí está, cabrón 😂','Ahí lo tienes, no jodas 😂','Listo, carajo. Hasta yo pude hacerlo 😂','Toma, que no te lo voy a explicar con dibujitos 😂'];
 export function styled(text,random=Math.random){return signed(intros[Math.floor(random()*intros.length)%intros.length]+'\n\n'+text)}
 export function chosenBot(group,ready){if(group.primary)return ready.includes(group.primary)?group.primary:null;return ready.slice().sort()[0]||null}
-export function configGroup(db,id){return db.groups[id]??={enabled:false,primary:null,welcome:false,antilink:false,antispam:false,warnings:{},limit:3}}
+export const memberDefaults={stickers:true,games:true,search:true,humor:true,coins:true};
+export function configGroup(db,id){const g=db.groups[id]??={enabled:false,primary:null,welcome:false,antilink:false,antispam:false,warnings:{},limit:3};g.permissions={...memberDefaults,...g.permissions};return g}
+export function commandPermission(q){
+ if(['bot','principal','welcome','antilink','antispam','warn','warns','unwarn','kick','abrir','cerrar','link','todos'].includes(q))return 'owner';
+ if(['s','sticker','toimg','stickeraudio','stikeraudio','sa','audiosticker','fragmento'].includes(q))return 'stickers';
+ if(['juegos','trivia','adivinanza','respuesta','ahorcado','letra','dado','moneda','8ball','ppt'].includes(q))return 'games';
+ if(['buscar','imagen','musica','video','buscarayuda'].includes(q))return 'search';
+ if(['chiste','nsfw'].includes(q))return 'humor';
+ if(['daily','balance','bal','top'].includes(q))return 'coins';
+ return null;
+}
+export function commandAllowed(g,q,isOwner){const permission=commandPermission(q);return isOwner|| (permission!=='owner'&&(!permission||({...memberDefaults,...g.permissions})[permission]!==false))}
+export function acceptMessage(msg){return !!(msg.fromMe?msg.to:msg.from)?.endsWith('@g.us')&&Number.isFinite(msg.timestamp)&&Date.now()/1000-msg.timestamp<=120&&(!msg.fromMe||!!parseCommand(msg.body)||(!!msg.hasMedia&&!String(msg.body||'').includes('BOT CREADO POR DAGIL')&&msg.type!=='sticker'))}
+
 export const menu=`🤖 *DAGIL · MENÚ*\nNo sabía el sabor umami
 *DAGIL menu · *DAGIL ping · *DAGIL info
 
-🛡️ *Administración* (admins)
+🛡️ *Administración* (solo el número vinculado)
 *DAGIL bot on/off · *DAGIL principal · *DAGIL welcome on/off
 *DAGIL antilink on/off · *DAGIL antispam on/off
 *DAGIL warn @persona · *DAGIL warns @persona · *DAGIL unwarn @persona
@@ -35,4 +48,4 @@ export const menu=`🤖 *DAGIL · MENÚ*\nNo sabía el sabor umami
 *DAGIL daily · *DAGIL balance · *DAGIL top
 
 Solo responde en los grupos activados desde el panel.
-Esta primera versión no incluye IA, descargas, gacha ni stickers con audio.`;
+Los permisos de miembros se controlan con switches por grupo. Sticker con audio: experimental, máximo 25 segundos.`;
