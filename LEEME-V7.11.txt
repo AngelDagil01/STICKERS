@@ -1,0 +1,8 @@
+DAGIL V7.11 — RESTAURACIÓN SOBRE V7.4
+Subir el contenido del ZIP al mismo repositorio, conservando todos los demás archivos originales.
+No eliminar el volumen /data, ni credenciales, ni state.json. No cambiar variables de Railway.
+El Dockerfile de este ZIP ejecuta solo V7.4 + branding con eslogan completo + conexión V7.7 + restauración V7.11.
+Los scripts antiguos apply-reception.cjs y apply-test-menu.cjs pueden permanecer en GitHub: ya no se ejecutan.
+Pruebas: panel por contacto y grupo en Chromium con API simulada, selector con transporte simulado, coincidencia de anclas con el código GitHub, sintaxis de scripts.
+No se ha probado el despliegue completo ni la recepción en WhatsApp real; WhatsApp puede ocultar selectores no oficiales, especialmente en chat propio. La prueba incluye texto utilizable antes del selector.
+Tras desplegar, recargar panel con Ctrl+F5. Probar *DAGIL ping y *DAGIL menu en chat activado, incluyendo un contacto distinto del número vinculado. Si no responde, revisar Último comando recibido y errores en tarjeta de conexión.
