@@ -1,3 +1,14 @@
+# V5.3 — recuperación y diagnóstico de conexión
+Actualiza TODO el contenido del repositorio, incluidas public y scripts. Conserva variables, volumen y comando de inicio de Railway. Tras el despliegue, Ctrl+F5: DAGIL V5.3.
+
+Antes de probar un comando, espera CONECTADO y pulsa Comprobar conexión. Informa si responde Chromium, si está instalado el puente de mensajes y cuántos grupos están cargados. No envía mensajes a nadie. El estado incluye la hora y nombre del último comando recibido, sin guardar su texto o argumentos. Si el diagnóstico falla inicia recuperación limitada a 3 veces por 10 minutos y conserva la vinculación. No declares que el bot funciona porque se ve una página de login o porque /health devuelve 200.
+
+Se captura la promesa rechazada del manejador de navegación de whatsapp-web.js que aparecía en el registro Execution context was destroyed. Antes era una promesa sin capturar; ahora genera recuperación controlada. Cada 30 segundos se comprueba la respuesta del navegador y la presencia del puente de recepción. El estado conectado solo se marca tras comprobar ambos. Esto no equivale a una prueba de recepción y envío real: esa prueba sigue pendiente en tu cuenta.
+
+El último comando recibido aparecerá arriba en la tarjeta del número. Si no aparece al escribir *DAGIL activar desde la cuenta vinculada dentro del grupo, falla la recepción. Si aparece y hay un error de comando, envía ese error y los Deploy Logs nuevos. Si el navegador se reinicia continuamente, revisa los logs y la memoria en Railway Metrics antes de cambiar parámetros o comprar más recursos. La recuperación se detiene para evitar un bucle sin límite.
+
+No borra perfiles ni cambia permisos. Los parches de instalación son estrictos y se detienen si la biblioteca cambia. Sigue usando la dependencia fijada 1.34.8. Pruebas locales con dobles de cliente; ninguna cuenta de WhatsApp fue conectada ni se enviaron mensajes durante las pruebas.
+
 # V5.2 — lista ligera y activación directa
 Sube TODO el contenido de este ZIP a GitHub. Conserva variables, volumen y comando de inicio configurado. Tras desplegar recarga con Ctrl+F5: debe decir DAGIL V5.2.
 

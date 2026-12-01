@@ -1,5 +1,5 @@
 export function parseCommand(text){
- const match=String(text||'').match(/^\*dagil(?:\s+([\s\S]*))?$/i);
+ const match=String(text||'').replace(/[\u200b-\u200f\ufeff]/g,'').trim().match(/^\*dagil(?:\s+([\s\S]*))?$/i);
  if(!match)return null;
  const [command='menu',...args]=(match[1]||'menu').trim().split(/\s+/);
  return {command:command.toLowerCase(),args};
@@ -24,7 +24,7 @@ export function commandPermission(q){
  return null;
 }
 export function commandAllowed(g,q,isOwner){const permission=commandPermission(q);return isOwner|| (permission!=='owner'&&(!permission||({...memberDefaults,...g.permissions})[permission]!==false))}
-export function acceptMessage(msg){return !!(msg.fromMe?msg.to:msg.from)?.endsWith('@g.us')&&Number.isFinite(msg.timestamp)&&Date.now()/1000-msg.timestamp<=120&&(!msg.fromMe||!!parseCommand(msg.body)||(!!msg.hasMedia&&!String(msg.body||'').includes('BOT CREADO POR DAGIL')&&msg.type!=='sticker'))}
+export function acceptMessage(msg){return !!(msg.fromMe?msg.to:msg.from)?.endsWith('@g.us')&&Number.isFinite(Number(msg.timestamp))&&Date.now()/1000-msg.timestamp<=120&&(!msg.fromMe||!!parseCommand(msg.body)||(!!msg.hasMedia&&!String(msg.body||'').includes('BOT CREADO POR DAGIL')&&msg.type!=='sticker'))}
 
 export const menu=`🤖 *DAGIL · MENÚ*\nNo sabía el sabor umami
 *DAGIL menu · *DAGIL ping · *DAGIL info

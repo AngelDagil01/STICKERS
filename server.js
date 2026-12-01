@@ -1,3 +1,4 @@
+import {checkBrowser,retryAllowed} from './supervision.js';
 import {pathToFileURL} from 'node:url';
 import {withTimeout,collectGroups,readGroupSnapshot} from './connection.js';
 import {handleSoundSticker} from './sound-sticker.js';
@@ -28,7 +29,7 @@ const clients=new Map(),states=new Map(numbers.map(n=>[n,{status:'detenido',qr:n
 app.get('/health',(req,res)=>res.json({ok:true}));app.use(express.static('public'));
 app.post('/api/login',(req,res)=>{let ip=req.ip,now=Date.now(),rate=loginAttempts.get(ip);if(!rate||rate.until<now)rate={n:0,until:now+900000};rate.n++;loginAttempts.set(ip,rate);if(rate.n>8)return res.status(429).json({error:'Espera 15 minutos antes de volver a intentar.'});const input=Buffer.from(String(req.body.password||'')),expected=Buffer.from(password);if(input.length!==expected.length||!crypto.timingSafeEqual(input,expected))return res.status(401).json({error:'Contraseña incorrecta'});const token=crypto.randomBytes(32).toString('hex');sessions.set(token,now+8*3600000);res.cookie('panel',token,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',maxAge:8*3600000});res.json({ok:true})});
 app.use('/api',(req,res,next)=>{if(req.method!=='GET'&&req.headers.origin){const origin=new URL(req.headers.origin);if(origin.host!==req.get('host'))return res.status(403).json({error:'Origen no permitido'})}const token=(req.headers.cookie||'').split(';').map(s=>s.trim()).find(s=>s.startsWith('panel='))?.slice(6);if(!token||!sessions.has(token)||sessions.get(token)<Date.now())return res.status(401).json({error:'Inicia sesión en el panel'});req.panelToken=token;next()});
-app.post('/api/logout',(req,res)=>{sessions.delete(req.panelToken);res.clearCookie('panel');res.json({ok:true})});app.get('/api/status',(req,res)=>res.json({numbers:numbers.map(number=>({number,...states.get(number)})),name:'DAGIL',version:'5.2.0'}));
+app.post('/api/logout',(req,res)=>{sessions.delete(req.panelToken);res.clearCookie('panel');res.json({ok:true})});app.get('/api/status',(req,res)=>res.json({numbers:numbers.map(number=>({number,...states.get(number)})),name:'DAGIL',version:'5.3.0'}));
 const asyncRoute=fn=>(req,res,next)=>Promise.resolve(fn(req,res,next)).catch(next);
 app.post('/api/start',asyncRoute(async(req,res)=>{let n=String(req.body.number);if(!numbers.includes(n))return res.status(400).json({error:'Número no configurado'});if(clients.has(n))return res.status(409).json({error:'La sesión ya está iniciando o activa. Revisa su estado.'});start(n);res.json({ok:true})}));
 app.post('/api/code',asyncRoute(async(req,res)=>{const n=String(req.body.number),c=clients.get(n),s=states.get(n);if(!c||!s?.qr)throw Error('Primero inicia la conexión y espera a que aparezca el QR');if(s.status==='conectado')throw Error('Ya está vinculado');s.code=await withTimeout(c.requestPairingCode(n,true),20000,'WhatsApp no respondió al código. Prueba el QR.');res.json({code:s.code})}));
@@ -44,27 +45,40 @@ app.get('/api/groups',asyncRoute(async(req,res)=>{
  res.json({...result,groups:[...rows.values()].map(g=>({...configGroup(db,g.id),...g}))});
 }));
 app.post('/api/group',asyncRoute(async(req,res)=>{const {id,primary,enabled,welcome,antilink,antispam,permissions}=req.body;if(!/^\d[\d-]*@g\.us$/.test(id||''))throw Error('Grupo inválido');const c=clients.get(primary);if(!c||states.get(primary)?.status!=='conectado')throw Error('Selecciona un número conectado');const observed=knownGroups.get(id);if(!observed||Date.now()-observed.at>1800000||!observed.numbers.includes(primary))throw Error('Actualiza los grupos antes de guardar; hay que confirmar que ese número pertenece al grupo.');Object.assign(configGroup(db,id),{primary,enabled:!!enabled,welcome:!!welcome,antilink:!!antilink,antispam:!!antispam});if(permissions){for(const k of ['stickers','games','search','humor','coins'])if(typeof permissions[k]==='boolean')configGroup(db,id).permissions[k]=permissions[k]}save();res.json({ok:true})}));
-const reconnectTimers=new Map();
+const reconnectTimers=new Map(),recoveryHistory=new Map(),recovering=new Set();
 function log(n,event,detail=''){console.log('[WhatsApp '+n.slice(-4)+'] '+event+' '+String(detail).replace(/https?:\/\/\S+/g,'[url]').slice(0,400))}
-async function stop(n){clearTimeout(reconnectTimers.get(n));reconnectTimers.delete(n);const c=clients.get(n);clients.delete(n);if(c){clearTimeout(c.dagilWatchdog);await withTimeout(c.destroy(),10000).catch(()=>{})}states.set(n,{status:'detenido',qr:null,code:null,error:null})}
+async function stop(n){clearTimeout(reconnectTimers.get(n));reconnectTimers.delete(n);const c=clients.get(n);clients.delete(n);if(c){clearTimeout(c.dagilWatchdog);clearInterval(c.dagilHeartbeat);const proc=c.pupBrowser?.process?.();await withTimeout(c.destroy(),10000).catch(()=>{if(proc&&!proc.killed)proc.kill('SIGKILL')})}states.set(n,{status:'detenido',qr:null,code:null,error:null})}
 function start(n){
- const s=states.get(n);Object.assign(s,{status:'iniciando',qr:null,code:null,error:null,progress:null,updatedAt:Date.now()});
+ const s=states.get(n);Object.assign(s,{diagnostic:null,lastProbe:null,status:'iniciando',qr:null,code:null,error:null,progress:null,updatedAt:Date.now()});
  const c=new Client({authStrategy:new LocalAuth({clientId:n,dataPath:path.resolve(dataDir,'sessions')}),authTimeoutMs:60000,webVersionCache:{type:'none'},puppeteer:{headless:true,executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox','--disable-setuid-sandbox','--disable-dev-shm-usage','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding']},ffmpegPath:process.env.FFMPEG_PATH||'/usr/bin/ffmpeg'});
  const current=()=>clients.get(n)===c;
  function arm(){clearTimeout(c.dagilWatchdog);c.dagilWatchdog=setTimeout(()=>{if(!current()||s.status==='conectado')return;fail('WhatsApp no terminó de cargar en 3 minutos. Pulsa Reiniciar conexión; se conserva la sesión.').catch(()=>{})},180000);c.dagilWatchdog.unref()}
- async function fail(message){if(!current())return;clearTimeout(c.dagilWatchdog);clients.delete(n);Object.assign(s,{status:'error',error:message,qr:null,code:null,updatedAt:Date.now()});log(n,'error',message);await withTimeout(c.destroy(),10000).catch(()=>{})}
+ async function fail(message){if(!current())return;clearTimeout(c.dagilWatchdog);clearInterval(c.dagilHeartbeat);clients.delete(n);Object.assign(s,{status:'error',error:message,qr:null,code:null,updatedAt:Date.now()});log(n,'error',message);await withTimeout(c.destroy(),10000).catch(()=>{})}
  installSender(c);clients.set(n,c);arm();log(n,'iniciando');
  c.on('qr',async qr=>{try{const image=await QRCode.toDataURL(qr);if(current()){Object.assign(s,{status:'esperando vinculación',qr:image,code:null,updatedAt:Date.now()});arm()}}catch{s.error='No se pudo generar el QR'}});
  c.on('loading_screen',(percent,message)=>{if(current()){s.progress=Number(percent);s.detail=String(message||'Cargando WhatsApp');s.updatedAt=Date.now();log(n,'carga',percent)}});
  c.on('change_state',state=>{if(current()){s.waState=state;log(n,'estado',state)}});
  c.on('authenticated',()=>{if(current()){Object.assign(s,{status:'autenticado; cargando',qr:null,code:null,updatedAt:Date.now()});arm();log(n,'autenticado')}});
- c.on('ready',async()=>{if(!current())return;const actual=String(c.info?.wid?.user||'').split(':')[0];if(actual!==n){await fail('Vinculaste un número distinto al seleccionado. Detén esa vinculación desde tu teléfono y usa el número correcto.');return}clearTimeout(c.dagilWatchdog);Object.assign(s,{status:'conectado',qr:null,code:null,error:null,progress:100,updatedAt:Date.now()});log(n,'conectado')});
+ c.on('ready',async()=>{if(!current())return;const actual=String(c.info?.wid?.user||'').split(':')[0];if(actual!==n){await fail('Vinculaste un número distinto al seleccionado. Detén esa vinculación desde tu teléfono y usa el número correcto.');return}clearTimeout(c.dagilWatchdog);
+ try{const diagnostic=await checkBrowser(c);if(!current())return;Object.assign(s,{status:'conectado',qr:null,code:null,error:null,progress:100,updatedAt:Date.now(),diagnostic,lastProbe:Date.now()});log(n,'conectado; puente de mensajes verificado');
+ clearInterval(c.dagilHeartbeat);let busy=false;c.dagilHeartbeat=setInterval(async()=>{if(busy||!current())return;busy=true;try{s.diagnostic=await checkBrowser(c);s.lastProbe=Date.now()}catch(e){if(current())recover(n,e.message).catch(()=>{})}finally{busy=false}},30000);c.dagilHeartbeat.unref();
+ }catch(e){if(current())recover(n,e.message).catch(()=>{})}});
  c.on('auth_failure',()=>{fail('WhatsApp rechazó la vinculación. Revisa Dispositivos vinculados en el teléfono.').catch(()=>{})});
- c.on('disconnected',reason=>{if(!current())return;clearTimeout(c.dagilWatchdog);clients.delete(n);Object.assign(s,{status:'desconectado',qr:null,code:null,error:String(reason),updatedAt:Date.now()});log(n,'desconectado',reason);withTimeout(c.destroy(),10000).catch(()=>{}).finally(()=>{if(states.get(n)===s&&!clients.has(n)){const t=setTimeout(()=>{if(states.get(n)===s&&!clients.has(n))start(n)},15000);t.unref();reconnectTimers.set(n,t)}})});
- c.on('message_create',msg=>handle(c,n,msg).catch(e=>log(n,'comando fallido',e.message)));
+ c.on('disconnected',reason=>{if(!current())return;clearTimeout(c.dagilWatchdog);clearInterval(c.dagilHeartbeat);clients.delete(n);Object.assign(s,{status:'desconectado',qr:null,code:null,error:String(reason),updatedAt:Date.now()});log(n,'desconectado',reason);withTimeout(c.destroy(),10000).catch(()=>{}).finally(()=>{if(states.get(n)===s&&!clients.has(n)){const t=setTimeout(()=>{if(states.get(n)===s&&!clients.has(n))start(n)},15000);t.unref();reconnectTimers.set(n,t)}})});
+ c.on('dagil_browser_error',error=>{log(n,'navegación fallida',error.message);if(current())recover(n,error.message).catch(()=>{})});
+ c.on('message_create',msg=>{if(parseCommand(msg.body)){s.lastCommandAt=Date.now();s.lastCommand=parseCommand(msg.body).command;log(n,'comando recibido',s.lastCommand)}handle(c,n,msg).catch(e=>{s.commandError=e.message;log(n,'comando fallido',e.message)})});
  c.on('group_join',async notice=>{try{let id=notice.chatId,g=db.groups[id];if(!g?.enabled||!g.welcome||chosenBot(g,ready())!==n)return;await c.sendMessage(id,'👋 ¡Bienvenido/a! Escribe *DAGIL menu para ver las funciones.')}catch{}});
  c.initialize().catch(e=>fail('No se pudo iniciar WhatsApp Web: '+String(e?.message||e).slice(0,250)).catch(()=>{}));
 }
+async function recover(n,reason){
+ if(recovering.has(n))return;recovering.add(n);
+ try{const quota=retryAllowed(recoveryHistory.get(n)||[]);recoveryHistory.set(n,quota.history);await stop(n);
+ if(!quota.allowed){states.set(n,{status:'error',qr:null,code:null,error:'Se detuvo la recuperación tras 3 intentos en 10 minutos. Revisa Deploy Logs y memoria de Railway. Último error: '+String(reason).slice(0,160)});log(n,'recuperación detenida',reason);return}
+ quota.history.push(Date.now());states.get(n).status='recuperando';states.get(n).error='Reiniciando WhatsApp sin borrar la sesión: '+String(reason).slice(0,160);log(n,'recuperación automática',reason);
+ const t=setTimeout(()=>{if(states.get(n)?.status==='recuperando'&&!clients.has(n))start(n)},3000);t.unref();reconnectTimers.set(n,t);
+ }finally{recovering.delete(n)}
+}
+app.post('/api/probe',asyncRoute(async(req,res)=>{const n=String(req.body.number);if(!numbers.includes(n))throw Error('Número inválido');const c=clients.get(n);if(!c)throw Error('Inicia la conexión primero');try{const diagnostic=await checkBrowser(c);states.get(n).diagnostic=diagnostic;states.get(n).lastProbe=Date.now();res.json({ok:true,...diagnostic,lastCommandAt:states.get(n).lastCommandAt||null})}catch(e){await recover(n,e.message);res.status(503).json({error:'La conexión falló y se inició su recuperación: '+e.message})}}));
 app.post('/api/restart',asyncRoute(async(req,res)=>{const n=String(req.body.number);if(!numbers.includes(n))throw Error('Número inválido');await stop(n);start(n);res.json({ok:true})}));
 const ready=()=>numbers.filter(n=>states.get(n)?.status==='conectado');
 async function handle(c,n,msg){if(!acceptMessage(msg))return;const groupId=msg.fromMe?msg.to:msg.from;
