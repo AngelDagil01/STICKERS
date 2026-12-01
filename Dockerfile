@@ -7,5 +7,5 @@ COPY package*.json ./
 COPY scripts ./scripts
 RUN npm ci --omit=dev
 COPY . .
-RUN node scripts/apply-v7.cjs && node scripts/apply-branding.cjs && node scripts/apply-connection.cjs && node scripts/restore-v711.cjs && node scripts/apply-selector-v712.cjs && node --check selector-v712.js && node --check server.js && node --check baileys.js && node --check interactive.js && node --check documents-v7.js && node --check public/app.js && node --check public/branding.js && node --check sender.js && node --check core.js
+RUN node scripts/apply-v7.cjs && node scripts/apply-branding.cjs && node scripts/apply-connection.cjs && node scripts/restore-v711.cjs && node scripts/apply-selector-v712.cjs && node scripts/apply-compact-v713.cjs && node --check selector-v712.js && node --check server.js && node --check baileys.js && node --check interactive.js && node --check documents-v7.js && node --check public/app.js && node --check public/branding.js && node --check sender.js && node --check core.js
 CMD ["node","server.js"]

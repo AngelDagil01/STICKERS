@@ -1,0 +1,8 @@
+DAGIL V7.13 — actualización acumulativa para el repositorio existente STICKERS (base V6 + parches).
+Subir todos los archivos, conservar sesiones, volumen /data, variables y archivos base. No eliminar el repo.
+No cambia el selector V7.12, personalización, login ni conexión.
+Multimedia: hasta 30 resultados válidos, 7 por página, botones Más resultados / Anteriores.
+Las selecciones se conservan 15 minutos por usuario/chat/tipo. El video sigue limitado a 5 min y 20 MB, audio a 10 min y 20 MB.
+Mensajes de descarga breves sin fotos repetidas; entrega directa del archivo, sin confirmación redundante. Se mantiene la identidad en el menú y las demás respuestas.
+Los errores de fuente, tiempo, formato y conversión se distinguen; si falla una descarga se vuelve a mostrar la página de resultados. Preferencia por MP4 compatible y alternativas de formato disponibles.
+El proveedor puede restringir descargas; no se garantiza obtener todos los archivos. Utiliza contenido propio o autorizado.
