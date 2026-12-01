@@ -1,0 +1,6 @@
+V7.9 — Actualización acumulativa sobre el repositorio V6 original.
+Subir todos los archivos, respetando carpetas, reemplazando los anteriores.
+Enviar prueba ahora usa el menú real, con foto opcional integrada en su encabezado.
+Se conserva Elegir opción y la alternativa textual. No se cambia la sesión ni el login.
+Se corrige un ancla incompatible de V7.8 con V7.1 que impedía aplicar el parche de recepción.
+Los botones nativos dependen del cliente WhatsApp; no se garantiza su renderizado en iOS.

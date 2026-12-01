@@ -3,7 +3,6 @@ function patch(file,changes){let s=fs.readFileSync(file,'utf8');if(s.includes('/
 patch('baileys.js',[
  ["if(this.sock!==sock||type!=='notify')return;for(const raw of messages)this.onRaw(raw)","if(this.sock!==sock||!['notify','append'].includes(type))return;for(const raw of messages){if(type==='append'&&(!/^\\*?dagil(?:\\*|\\s|$)/i.test(contentOf(raw.message).body.trim())||Date.now()/1000-num(raw.messageTimestamp)>30))continue;this.onRaw(raw)}"],
  ["const action=selected||flow;", "const action=selected||flow;"],
- ["flow=JSON.parse(m.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson||'{}').id", "const p=JSON.parse(m.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson||'{}');flow=p.id||p.selectedRowId||p.selectedId"],
  ["const text=title+'\\n\\n'+rows.map(r=>r.title+' · '+r.id).join('\\n');", "const text=title+'\\n\\n'+rows.map(r=>r.id).join('\\n');"]
 ]);
 patch('core.js',[[".match(/^\\*dagil(?:\\s+([\\s\\S]*))?$/i)",".match(/^\\*?dagil\\*?(?:\\s+([\\s\\S]*))?$/i)"]]);
