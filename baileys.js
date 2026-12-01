@@ -1,3 +1,4 @@
+import {installSoundEncoder,registerSound} from './sound-wire.js';
 // Motor sin navegador: adaptador de @whiskeysockets/baileys con la misma superficie que usa server.js de whatsapp-web.js.
 import {EventEmitter} from 'node:events';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {spawn} from 'node:child_process';
 
@@ -16,6 +17,9 @@ const idObj=id=>({_serialized:id,user:id.split('@')[0],server:id.split('@')[1]})
 export function unwrap(message){let m=message||{};for(let i=0;i<4;i++){const inner=m.ephemeralMessage?.message||m.viewOnceMessage?.message||m.viewOnceMessageV2?.message||m.documentWithCaptionMessage?.message||m.editedMessage?.message;if(!inner)break;m=inner}return m}
 export function contentOf(message){
  const m=unwrap(message);
+ const selected=m.buttonsResponseMessage?.selectedButtonId||m.listResponseMessage?.singleSelectReply?.selectedRowId;
+ let flow;try{flow=JSON.parse(m.interactiveResponseMessage?.nativeFlowResponseMessage?.paramsJson||'{}').id}catch{}
+ const action=selected||flow;if(typeof action==='string'&&/^\*dagil(?:\s|$)/i.test(action)&&action.length<=400)return {type:'chat',media:null,body:action,context:null};
  const kinds=[['imageMessage','image'],['videoMessage','video'],['audioMessage','audio'],['stickerMessage','sticker'],['documentMessage','document']];
  for(const [k,type] of kinds)if(m[k])return {type,media:m[k],body:String(m[k].caption||''),context:m[k].contextInfo};
  if(m.conversation!=null)return {type:'chat',media:null,body:String(m.conversation),context:null};
@@ -159,6 +163,13 @@ export class BaileysClient extends EventEmitter{
  async setProfilePicture(media){const sock=this.requireSock();await sock.updateProfilePicture(toWa(this.info.wid._serialized),Buffer.from(media.data,'base64'));return true}
  async deleteMessage(key){await this.requireSock().sendMessage(key.remoteJid,{delete:key})}
  // ---- Envío
+ async sendChoices(to,title,rows){
+  if(!rows.length)return this.sendMessage(to,title);
+  const b=await import('@whiskeysockets/baileys'),sock=this.requireSock(),jid=toWa(to);
+  const text=title+'\n\n'+rows.map(r=>r.title+' · '+r.id).join('\n');
+  const payload={viewOnceMessage:{message:{interactiveMessage:{body:{text},footer:{text:'SOY ESAU UN BOT IGNORANTE HAHAAHA · BOT CREADO POR DAGIL'},nativeFlowMessage:{buttons:[{name:'single_select',buttonParamsJson:JSON.stringify({title:'Elegir opción',sections:[{title:'DAGIL',rows:rows.map(r=>({id:r.id,title:r.title.slice(0,80),description:r.description||r.id}))}]})}]}}}}};
+  const msg=b.generateWAMessageFromContent(jid,payload,{userJid:sock.user.id});this.sent.add(msg.key.id);await sock.relayMessage(jid,msg.message,{messageId:msg.key.id});return msg;
+ }
  async sendMessage(to,content,options={}){
   const sock=this.requireSock(),jid=toWa(to),extra={};
   const quoted=options.quotedMessageId?this.recent.get(options.quotedMessageId):null;if(quoted)extra.quoted=quoted;
@@ -166,7 +177,7 @@ export class BaileysClient extends EventEmitter{
   if(typeof content==='string'){payload={text:content};if(options.mentions?.length)payload.mentions=options.mentions.map(toWa)}
   else{
    const mime=String(content.mimetype||'').split(';')[0],buf=Buffer.from(content.data,'base64'),caption=options.caption||undefined;
-   if(options.stickerAudio)throw Error('El motor sin navegador (Baileys) no puede enviar stickers con audio nativo. Usa *DAGIL audiosticker para un video MP4 con música, o WHATSAPP_ENGINE=webjs.');
+   if(options.stickerAudio){const audio=options.stickerAudio;if(!Number.isFinite(audio.duration)||audio.duration<=0||audio.duration>25||audio.data.length>3000000)throw Error('Audio inválido: máximo 25 segundos');const b=await import('@whiskeysockets/baileys');installSoundEncoder(b.proto);const prepared=await b.prepareWAMessageMedia({audio:Buffer.from(audio.data,'base64'),mimetype:'audio/ogg; codecs=opus',ptt:false,seconds:audio.duration},{upload:sock.waUploadToServer});const sticker=await toSticker(buf,mime,{author:this.stickerAuthor,pack:'DAGIL'});const release=registerSound(sticker,prepared.audioMessage);try{const sent=await sock.sendMessage(jid,{sticker},extra);if(sent?.key?.id)this.sent.add(sent.key.id);return sent}finally{release()}}
    if(options.sendMediaAsSticker){payload={sticker:await toSticker(buf,mime,{author:this.stickerAuthor,pack:options.stickerName||'DAGIL'})}}
    else if(options.sendMediaAsDocument)payload={document:buf,mimetype:mime,fileName:content.filename||'archivo',caption};
    else if(mime.startsWith('image/'))payload={image:buf,caption,mimetype:mime};

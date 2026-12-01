@@ -43,7 +43,7 @@ test('envío: texto con respuesta y menciones, imagen, documento, sticker de aud
  await c.sendMessage('123@g.us','hola',{quotedMessageId:'Q1',mentions:['50222222222@c.us']});assert.equal(s.sent[0].jid,'123@g.us');assert.equal(s.sent[0].payload.text,'hola');assert.deepEqual(s.sent[0].payload.mentions,['50222222222@s.whatsapp.net']);assert.equal(s.sent[0].extra.quoted,incoming);
  await c.sendMessage('50212345678@c.us',new LocalMedia('image/png',Buffer.from('img').toString('base64')),{caption:'cap'});assert.equal(s.sent[1].jid,'50212345678@s.whatsapp.net');assert.equal(s.sent[1].payload.caption,'cap');assert.ok(Buffer.isBuffer(s.sent[1].payload.image));
  await c.sendMessage('123@g.us',new LocalMedia('video/mp4',Buffer.from('v').toString('base64'),'a.mp4'),{sendMediaAsDocument:true});assert.ok(s.sent[2].payload.document);assert.equal(s.sent[2].payload.fileName,'a.mp4');
- await assert.rejects(c.sendMessage('123@g.us',new LocalMedia('image/webp','AA=='),{sendMediaAsSticker:true,stickerAudio:{data:'AA',mimetype:'audio/ogg',duration:3}}),/sin navegador.*audio nativo/);
+ await assert.rejects(c.sendMessage('123@g.us',new LocalMedia('image/webp','AA=='),{sendMediaAsSticker:true,stickerAudio:{data:'AA',mimetype:'audio/ogg',duration:26}}),/máximo 25/);
 });
 test('grupos: participantes con lid y pn, administración, caché y listado',async()=>{
  const {c,sockets}=harness();await c.initialize();open(sockets[0]);const s=sockets[0];
