@@ -1,0 +1,9 @@
+DAGIL V7.17 — multimedia y humor (acumulativa sobre V7.16)
+- Descomprime y sube los archivos a la raíz del repositorio, conservando scripts/ y public/. No borres los archivos originales ni /data.
+- Por defecto musica busca SoundCloud, Wikimedia, Internet Archive y Jamendo (si tiene clave). Video busca PeerTube, Wikimedia y Archive; no rellena con YouTube.
+- *DAGIL video blender, *DAGIL video naturaleza, *DAGIL musica jazz son ejemplos; la disponibilidad depende del catálogo y licencias.
+- *DAGIL video youtube titulo o *DAGIL musica youtube titulo mantienen la búsqueda explícita anterior; no eliminan los bloqueos del proveedor.
+- PeerTube se limita a cuatro servidores conocidos, videos públicos, licencia abierta, descarga habilitada y archivos de hasta 20 MB. No requiere clave. No se garantiza un resultado para cada título comercial.
+- Se conserva el diccionario completo; se amplían frases de humor sobre el propio bot y errores, no insultos discriminatorios a usuarios.
+- No se modifican conexión, login, identidad por chat ni selector. Se conserva el límite de 20 MB.
+- Pruebas locales con fuentes simuladas; falta verificar los servicios externos y WhatsApp en Railway.

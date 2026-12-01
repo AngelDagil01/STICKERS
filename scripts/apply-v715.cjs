@@ -11,7 +11,7 @@ export async function extra({q,args,msg,key,reply,choices,sendMedia,ffmpeg=`);
  return s;
 });
 patch('server.js',s=>{
- s=rep(s,"version:'7.14.0'","version:'7.16.0'");
+ s=rep(s,"version:'7.14.0'","version:'7.17.0'");
  s=rep(s,"import {documentCommand} from './documents-v7.js';","import {documentCommand,activeDocument} from './documents-v7.js';");
  s=rep(s,"import {interactiveMenu,musicCommand} from './interactive.js';","import {interactiveMenu,musicCommand,selections} from './interactive.js';");
  s=rep(s,"const continued=!cmd?takePending(inputKey,msg):null;", "const batchKind=activeDocument(sessionKey);const continued=!cmd?(batchKind&&msg.hasMedia&&commandAllowed(g,batchKind,isOwner)?{command:batchKind,args:['agregar']}:takePending(inputKey,msg)):null;");
