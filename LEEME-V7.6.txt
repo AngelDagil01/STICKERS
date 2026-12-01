@@ -1,0 +1,1 @@
+V7.6: identidad dentro de cada tarjeta. Selector interactivo con comandos en el cuerpo, sin segundo mensaje. Compatibilidad iPhone pendiente de prueba real. Subir sobre repositorio existente.
