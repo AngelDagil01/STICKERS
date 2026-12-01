@@ -56,8 +56,8 @@ function start(n){
  try{Object.assign(s,{status:'sincronizando',error:null,updatedAt:Date.now()});log(n,'listo; esperando sincronización completa');
  const begin=Date.now();c.dagilWatchdog=setTimeout(()=>{if(current()&&s.status==='sincronizando')recover(n,'La sincronización no terminó en 4 minutos').catch(()=>{})},240000);c.dagilWatchdog.unref();
  // Sin evaluate durante la carga: solo se comprueba que el proceso siga vivo hasta llegar al 100 %.
- while(current()&&!(s.progress>=100)&&Date.now()-begin<200000){if(c.pupBrowser&&!c.pupBrowser.isConnected())throw Error('Chromium se cerró durante la sincronización');if(c.pupPage?.isClosed())throw Error('La página de WhatsApp se cerró durante la sincronización');await new Promise(r=>setTimeout(r,1000))}
- if(!current())return;if(!(s.progress>=100))throw Error('WhatsApp no llegó al 100 % de carga');
+ while(current()&&!(s.progress>=99)&&Date.now()-begin<200000){if(c.pupBrowser&&!c.pupBrowser.isConnected())throw Error('Chromium se cerró durante la sincronización');if(c.pupPage?.isClosed())throw Error('La página de WhatsApp se cerró durante la sincronización');await new Promise(r=>setTimeout(r,1000))}
+ if(!current())return;if(!(s.progress>=99))throw Error("WhatsApp no terminó de cargar");
  await new Promise(r=>setTimeout(r,5000));if(!current())return;
  const diagnostic=await checkBrowser(c,20000);clearTimeout(c.dagilWatchdog);if(!current())return;Object.assign(s,{status:'conectado',qr:null,code:null,error:null,progress:100,updatedAt:Date.now(),diagnostic,lastProbe:Date.now()});log(n,'conectado; sincronización completa y puente de mensajes verificado');
  clearInterval(c.dagilHeartbeat);clearInterval(c.dagilInbox);let busy=false,misses=0;c.dagilHeartbeat=setInterval(async()=>{if(busy||!current())return;busy=true;try{s.diagnostic=await checkBrowser(c,15000);s.lastProbe=Date.now();misses=0}catch(e){if(current()&&++misses>=2)recover(n,e.message).catch(()=>{})}finally{busy=false}},30000);c.dagilHeartbeat.unref();
