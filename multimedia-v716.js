@@ -11,6 +11,7 @@ export function formatMediaError(stderr,timedOut=false){const e=String(stderr||'
 if(timedOut||/timed? ?out|timeout/i.test(e))return 'La fuente tardó demasiado. Prueba otro resultado.';
 if(/sign in to confirm|not a bot|captcha|\b429\b/i.test(e))return 'El proveedor rechazó la conexión de Railway. Prueba una fuente alternativa o un enlace de descarga autorizado.';
 if(/\b403\b|forbidden|private|members.only|login required|age.restrict|copyright|geo.restrict|not available in your country/i.test(e))return 'El proveedor no autoriza el acceso a este archivo.';
+if(/impersonat.*(?:unavailable|not available|none of|no impersonate)|curl_cffi/i.test(e))return 'Falta un perfil compatible del extractor. Revisa curl_cffi y los perfiles disponibles en los registros de Railway.';
 if(/javascript runtime|challenge solving|yt-dlp-ejs|nsig/i.test(e))return 'El extractor no pudo procesar el contenido. Comprueba el motor con *DAGIL musica diagnostico.';
 if(/requested format|no video formats|no suitable formats|no audio|no formats found/i.test(e))return 'No hay pistas de audio o video compatibles.';
 if(/ffmpeg|ffprobe|postprocess/i.test(e))return 'Error de conversión MP3/MP4.';

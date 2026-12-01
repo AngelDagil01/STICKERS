@@ -1,0 +1,9 @@
+DAGIL V7.21 — dependencia de Dailymotion en Railway
+
+Sube los archivos del ZIP al repositorio existente. El Dockerfile instala yt-dlp con el complemento oficial curl-cffi y muestra la lista de perfiles disponibles durante la compilación. No se fuerza ningún perfil ni se añaden mecanismos para eludir restricciones de acceso.
+
+No necesitas instalar el motor Windows. Si configuraste DAGIL_WORKER_TOKEN anteriormente y quieres usar solo Railway, elimina esa variable y DAGIL_WORKER_AUDIO. Si no las configuraste, no hagas nada.
+
+Prueba *DAGIL VIDEO DIAGNOSTICO y luego un video de descarga autorizada de Dailymotion. El diagnóstico puede conservar el último error hasta un nuevo intento. Motor Windows sin configurar es normal si solo usas Railway.
+
+No se cambian los botones, las sesiones ni las funciones restantes. Verificación local: sintaxis JS e integridad ZIP. No se ejecutó la compilación ni la descarga real en Railway.

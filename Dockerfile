@@ -1,7 +1,8 @@
 FROM node:22-bookworm-slim
 ENV PUPPETEER_SKIP_DOWNLOAD=true CHROME_PATH=/usr/bin/chromium DATA_DIR=/data NODE_ENV=production NODE_OPTIONS=--max-old-space-size=256 WHATSAPP_ENGINE=baileys
 RUN apt-get update && apt-get install -y --no-install-recommends chromium ffmpeg ca-certificates fonts-liberation fonts-dejavu-core python3 python3-venv python3-pil python3-docx libreoffice-writer poppler-utils ghostscript qpdf && rm -rf /var/lib/apt/lists/*
-RUN python3 -m venv /opt/ytdlp && /opt/ytdlp/bin/pip install --no-cache-dir --upgrade --pre "yt-dlp[default]" && /opt/ytdlp/bin/yt-dlp --version && /usr/local/bin/node --version && ffmpeg -version
+RUN python3 -m venv /opt/ytdlp && /opt/ytdlp/bin/pip install --no-cache-dir --upgrade --pre "yt-dlp[default,curl-cffi]" && /opt/ytdlp/bin/yt-dlp --version && /usr/local/bin/node --version && ffmpeg -version
+RUN /opt/ytdlp/bin/python -c "import curl_cffi; print('curl_cffi:', curl_cffi.__version__)" && /opt/ytdlp/bin/yt-dlp --list-impersonate-targets
 WORKDIR /app
 COPY package*.json ./
 COPY scripts ./scripts
