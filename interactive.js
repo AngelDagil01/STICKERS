@@ -1,3 +1,4 @@
+import {downloadWithWorker,workerStatus} from './worker-bridge-v720.js';
 import {dailyRows,rankRows,ytRows} from './search-v718.js';
 import {directMedia,downloadYtdlp,formatMediaError,scRows,safeMediaDetail} from './multimedia-v716.js';
 import {alternativeRows,downloadAlternative} from './sources-v714.js';
@@ -37,7 +38,7 @@ export async function musicCommand({args,key,reply,choices,send,run=execute,alte
  const show=(session,page=0,prefix='')=>{const {title,rows}=mediaPage(session,kind,page);return present(prefix+title,rows,reply,choices)};
  try{
   if(!args.length)return reply(`Escribe *DAGIL ${kind} nombre o enlace autorizado.`);
-  if(args.length===1&&args[0].toLowerCase()==='diagnostico'){try{const v=(await run(['--version'],15000)).trim(),last=video?lastVideoErrors.get(sessionKey):null;return reply('yt-dlp '+v+' · '+(video?'MP4':'MP3')+(last&&last.until>Date.now()?'\nÚltimo error ('+last.source+'): '+last.message+(last.detail?'\nDetalle: '+last.detail:''):'\nMotor disponible; no hay error reciente registrado.'))}catch(e){return reply('Motor: '+e.message)}}
+  if(args.length===1&&args[0].toLowerCase()==='diagnostico'){try{const v=(await run(['--version'],15000)).trim(),last=video?lastVideoErrors.get(sessionKey):null;return reply('yt-dlp '+v+' · '+(video?'MP4':'MP3')+'\nMotor Windows: '+workerStatus()+(last&&last.until>Date.now()?'\nÚltimo error ('+last.source+'): '+last.message+(last.detail?'\nDetalle: '+last.detail:''):'\nMotor disponible; no hay error reciente registrado.'))}catch(e){return reply('Motor: '+e.message)}}
   if(['elegir','pagina'].includes(args[0])){
    const session=selections.get(sessionKey),index=Number(args[2]);
    if(!session||session.token!==args[1]||session.until<Date.now()||!Number.isInteger(index)||index<0)return reply('Selección vencida. Busca otra vez.');
@@ -48,7 +49,7 @@ export async function musicCommand({args,key,reply,choices,send,run=execute,alte
    try{
     const row=session.rows[index];dir=fs.mkdtempSync(path.join(os.tmpdir(),'dagil-media-'));
     await reply(`⬇️ Preparando ${noun}…`);
-    let file;if(['commons','jamendo','archive','peertube'].includes(row.source)){file=await download(row,dir,kind);}else{file=await downloadYtdlp(row,dir,kind,run);}
+    let file;if(['commons','jamendo','archive','peertube'].includes(row.source)){file=await download(row,dir,kind);}else{file=await downloadWithWorker(row,dir,kind,run);}
     if(!fs.existsSync(file)||fs.statSync(file).size===0||fs.statSync(file).size>20*1024*1024)throw Error('Archivo no disponible o supera 20 MB.');
     const sent=await send(file,video?'video/mp4':'audio/mpeg');if(!sent)throw Error('WhatsApp no confirmó el envío.');
     if(row.credit)await reply('Fuente: '+row.credit).catch(()=>{});
@@ -80,7 +81,7 @@ export async function musicCommand({args,key,reply,choices,send,run=execute,alte
   if(busy)return show(session,0,'Hay otra descarga en curso. Selecciona cuando termine.\n');busy=true;
   try{await reply(`⬇️ Buscando archivo ${video?'MP4':'MP3'}…`);let lastError='';
    for(const row of candidates){dir=fs.mkdtempSync(path.join(os.tmpdir(),'dagil-auto-'));let file;
-    try{file=['commons','jamendo','archive','peertube'].includes(row.source)?await download(row,dir,kind):await downloadYtdlp(row,dir,kind,(a,t)=>run(a,Math.min(t,85000)));if(!fs.existsSync(file)||!fs.statSync(file).size||fs.statSync(file).size>20*1024*1024)throw Error('Archivo vacío o mayor de 20 MB');}
+    try{file=['commons','jamendo','archive','peertube'].includes(row.source)?await download(row,dir,kind):await downloadWithWorker(row,dir,kind,(a,t)=>run(a,Math.min(t,85000)));if(!fs.existsSync(file)||!fs.statSync(file).size||fs.statSync(file).size>20*1024*1024)throw Error('Archivo vacío o mayor de 20 MB');}
     catch(e){if(video)rememberVideoError(sessionKey,row,e);lastError=e.message;console.error('[media auto]',row.source,e.message);fs.rmSync(dir,{recursive:true,force:true});dir=undefined;continue;}
     // A failed WhatsApp send is not a provider failure: do not send a second copy.
     const sent=await send(file,video?'video/mp4':'audio/mpeg');if(!sent)throw Error('WhatsApp no confirmó el envío.');selections.delete(sessionKey);if(video)lastVideoErrors.delete(sessionKey);if(row.credit)await reply('Fuente: '+row.credit).catch(()=>{});return sent;

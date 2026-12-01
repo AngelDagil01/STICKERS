@@ -1,0 +1,36 @@
+DAGIL V7.20 — motor Windows opcional, sobre V7.19
+=================================================
+1. Extrae este ZIP. Sube sus archivos al repositorio existente igual que antes.
+   No elimina sesiones, no cambia el login, el buscador, ni la personalización.
+2. Genera una clave aleatoria de 64 caracteres en tu PC con Node.js:
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   En Railway, servicio del bot > Variables, añade DAGIL_WORKER_TOKEN con esa clave.
+   No la compartas ni la subas a GitHub. Railway debe desplegar el nuevo Dockerfile.
+3. En Windows instala Node.js LTS, FFmpeg y yt-dlp. Puedes ejecutar
+   INSTALAR-DEPENDENCIAS.cmd si tienes winget. Cierra la ventana al terminar.
+   Abre CONFIGURAR-MOTOR.cmd. Ingresa la URL HTTPS pública del panel del bot
+   y la misma clave de Railway. Se guardan localmente en %LOCALAPPDATA%\DAGIL-Motor,
+   nunca en los archivos del repositorio. No se requieren cookies de Google.
+4. Deja el motor abierto; para arrancarlo otra vez, INICIAR-MOTOR.cmd.
+   No necesitas abrir puertos ni cambiar tu router: el PC consulta Railway por HTTPS.
+5. En WhatsApp escribe *DAGIL VIDEO DIAGNOSTICO. Debe indicar Motor Windows:
+   conectado recientemente. Luego busca y elige un video como antes.
+   Los enlaces de YouTube/Dailymotion/Vimeo admitidos se envían al motor Windows
+   cuando la variable está configurada; las fuentes alternativas conservan su flujo.
+   Confirma en la PC que tienes permiso para descargar y compartir el contenido.
+   Para autorizar automáticamente enlaces concretos que ya sabes que puedes
+   descargar, crea %LOCALAPPDATA%\DAGIL-Motor\enlaces-autorizados.txt, uno por línea.
+   No añadas enlaces de contenido cuya descarga no esté permitida.
+   El motor no incluye cookies, proxies, evasión de CAPTCHA ni métodos para
+   saltar restricciones de acceso. Una fuente puede seguir rechazando una descarga.
+6. Audio: por defecto se conserva el motor actual de música (incluido SoundCloud).
+   Si quieres usar Windows también para audio de las fuentes compatibles, agrega
+   DAGIL_WORKER_AUDIO=true en Railway. El resto de fuentes sigue igual.
+7. Límites: archivo final 20 MB, video hasta 5 min, audio hasta 10 min; cada
+   solicitud al PC vence tras 5 min. Se borra el temporal al terminar.
+   Si el PC está apagado o no autorizado, el bot muestra el error y conserva el menú.
+8. Para desactivar el motor, quita DAGIL_WORKER_TOKEN de Railway y vuelve a desplegar.
+   No se borran credenciales, grupos ni contactos.
+
+Verificación: sintaxis Node y prueba local de cola, autenticación y recepción de MP4.
+No se ha realizado despliegue ni prueba de descarga real desde Windows/WhatsApp.

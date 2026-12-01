@@ -21,7 +21,7 @@ export function safeMediaDetail(value){return String(value||'').replace(/https?:
 function ffmpeg(args){return new Promise((resolve,reject)=>{let err='';const p=spawn(process.env.FFMPEG_PATH||'/usr/bin/ffmpeg',['-nostdin','-y','-v','error',...args],{stdio:['ignore','ignore','pipe']});let timed=false;const t=setTimeout(()=>{timed=true;p.kill('SIGKILL')},90000);p.stderr.on('data',b=>err=(err+b).slice(-1000));p.once('error',e=>{clearTimeout(t);reject(e)});p.once('close',code=>{clearTimeout(t);code===0&&!timed?resolve():reject(Error('Conversión MP4: '+(timed?'tiempo agotado':safeMediaDetail(err)||'FFmpeg código '+code)))});});}
 export async function downloadYtdlp(row,dir,kind,run){
  const video=kind==='video',parsed=directMedia(row.url||(row.source==='youtube'?'https://www.youtube.com/watch?v='+row.id:''));if(!parsed)throw Error('Fuente no admitida.');
- const common=['--max-filesize',video?'40M':'20M','--match-filter',`duration <=? ${video?300:600} & !is_live`,'--ffmpeg-location',process.env.FFMPEG_PATH||'/usr/bin/ffmpeg','--no-progress','--no-part'];
+ const common=['--max-filesize',video?'40M':'20M','--match-filter',`duration <=? ${video?300:600} & !is_live`,...(process.env.FFMPEG_PATH==='ffmpeg'?[]:['--ffmpeg-location',process.env.FFMPEG_PATH||'/usr/bin/ffmpeg']),'--no-progress','--no-part'];
  if(!video){await run([...common,'-f','bestaudio/best','-x','--audio-format','mp3','--audio-quality','128K','-o',path.join(dir,'audio.%(ext)s'),'--',parsed.url],180000);return path.join(dir,'audio.mp3');}
  // Allow unknown resolution metadata, common on HLS sources. Do not retry access denials.
  const formats=['b[height<=?480][ext=mp4]/bv*[height<=?480]+ba/b[height<=?480]/b[height<=?720]/bv*[height<=?720]+ba','b/bv*+ba'];
