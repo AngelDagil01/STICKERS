@@ -1,6 +1,6 @@
 import {commands,canonical,groupCommand,isChatId} from './commands.js';
 import {portraitSender} from './sender.js';
-import {checkBrowser,retryAllowed} from './supervision.js';
+import {checkBrowser,retryAllowed,memorySample} from './supervision.js';
 import {pathToFileURL} from 'node:url';
 import {withTimeout,collectGroups,readGroupSnapshot,readRecentMessages} from './connection.js';
 import {handleSoundSticker} from './sound-sticker.js';
@@ -43,11 +43,15 @@ function clearStaleLocks(n){const dir=path.resolve(dataDir,'sessions','session-'
 function start(n){
  clearStaleLocks(n);
  const s=states.get(n);Object.assign(s,{diagnostic:null,lastProbe:null,status:'iniciando',qr:null,code:null,error:null,progress:null,updatedAt:Date.now()});
- const c=new Client({authStrategy:new LocalAuth({clientId:n,dataPath:path.resolve(dataDir,'sessions')}),authTimeoutMs:60000,webVersionCache:{type:'none'},puppeteer:{headless:true,executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox','--disable-setuid-sandbox','--disable-dev-shm-usage','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-gpu','--disable-software-rasterizer','--disable-extensions','--disable-component-update','--disable-default-apps','--disable-sync','--disable-translate','--metrics-recording-only','--mute-audio','--no-first-run','--disable-breakpad','--disable-features=Translate,BackForwardCache,AcceptCHFrame,MediaRouter,OptimizationHints','--disable-ipc-flooding-protection','--renderer-process-limit=1','--js-flags=--max-old-space-size=384']},ffmpegPath:process.env.FFMPEG_PATH||'/usr/bin/ffmpeg'});
+ const c=new Client({authStrategy:new LocalAuth({clientId:n,dataPath:path.resolve(dataDir,'sessions')}),authTimeoutMs:60000,webVersionCache:{type:'none'},puppeteer:{headless:true,executablePath:process.env.CHROME_PATH||undefined,args:['--no-sandbox','--disable-setuid-sandbox','--disable-dev-shm-usage','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-gpu','--disable-software-rasterizer','--disable-extensions','--disable-component-update','--disable-default-apps','--disable-sync','--disable-translate','--metrics-recording-only','--mute-audio','--no-first-run','--disable-breakpad','--disable-features=Translate,BackForwardCache,AcceptCHFrame,MediaRouter,OptimizationHints,IsolateOrigins,site-per-process','--disable-site-isolation-trials','--no-zygote','--disable-ipc-flooding-protection','--renderer-process-limit=1']},ffmpegPath:process.env.FFMPEG_PATH||'/usr/bin/ffmpeg'});
  const current=()=>clients.get(n)===c;
  function arm(){clearTimeout(c.dagilWatchdog);c.dagilWatchdog=setTimeout(()=>{if(!current()||s.status==='conectado')return;fail('WhatsApp no terminó de cargar en 3 minutos. Pulsa Reiniciar conexión; se conserva la sesión.').catch(()=>{})},180000);c.dagilWatchdog.unref()}
  async function fail(message){if(!current())return;clearTimeout(c.dagilWatchdog);clearInterval(c.dagilHeartbeat);clearInterval(c.dagilInbox);clients.delete(n);Object.assign(s,{status:'error',error:message,qr:null,code:null,updatedAt:Date.now()});log(n,'error',message);await withTimeout(c.destroy(),10000).catch(()=>{})}
  installSender(c,n);clients.set(n,c);arm();log(n,'iniciando');
+ // Telemetría de memoria durante la carga (sin tokens ni argumentos): deja evidencia de qué proceso consume y si hay oom_kill.
+ let samples=0;const sampler=setInterval(()=>{if(!current()||++samples>60){clearInterval(sampler);return}const m=memorySample();log(n,'memoria','cgroup '+m.currentMb+'/'+m.maxMb+'MB oom_kill='+m.oomKill+' top='+m.top.join(','))},3000);sampler.unref();
+ // Ahorro de memoria del renderizador: no se descargan imágenes, medios ni fuentes remotas (los medios de mensajes van por blob/fetch y no se tocan).
+ const hook=setInterval(()=>{const page=c.pupPage;if(!page)return;clearInterval(hook);page.setRequestInterception(true).then(()=>page.on('request',req=>{if(req.isInterceptResolutionHandled?.())return;['image','media','font'].includes(req.resourceType())?req.abort().catch(()=>{}):req.continue().catch(()=>{})})).catch(e=>log(n,'sin filtro de recursos',e.message))},20);setTimeout(()=>clearInterval(hook),30000).unref();
  c.on('qr',async qr=>{try{const image=await QRCode.toDataURL(qr);if(current()){Object.assign(s,{status:'esperando vinculación',qr:image,code:null,updatedAt:Date.now()});arm()}}catch{s.error='No se pudo generar el QR'}});
  c.on('loading_screen',(percent,message)=>{if(current()){s.progress=Number(percent);s.detail=String(message||'Cargando WhatsApp');s.updatedAt=Date.now();log(n,'carga',percent)}});
  c.on('change_state',state=>{if(current()){s.waState=state;log(n,'estado',state)}});
