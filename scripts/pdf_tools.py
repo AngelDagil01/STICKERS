@@ -9,17 +9,27 @@ def run(*args):
 
 def pages(pdf):
     m=re.search(rb'^Pages:\s+(\d+)',run('pdfinfo',str(pdf)),re.M)
-    if not m or not 1<=int(m[1])<=40: raise ValueError('PDF debe contener de 1 a 40 páginas y no estar protegido.')
+    if not m or not 1<=int(m[1])<=100: raise ValueError('PDF debe contener de 1 a 100 páginas y no estar protegido.')
     return int(m[1])
 
 def convert(mode, out, args):
     out=pathlib.Path(out); src=pathlib.Path(args[0]); d=out.parent
     if mode=='imgpdf':
-        ims=[]
-        for file in args:
-            with Image.open(file) as image:
-                image=ImageOps.exif_transpose(image); image.thumbnail((1654,2339)); bg=Image.new('RGB',image.size,'white'); rgba=image.convert('RGBA'); bg.paste(rgba,mask=rgba.getchannel('A')); ims.append(bg)
-        ims[0].save(out,'PDF',save_all=True,append_images=ims[1:],resolution=150)
+        # Process each page separately: no need to retain a whole album in RAM.
+        for dimensions, quality in [((1400,1980),78),((1050,1485),62),((800,1131),45)]:
+            parts=[]
+            for i,file in enumerate(args):
+                page=d/f'photo-page-{i:04d}.pdf'
+                with Image.open(file) as image:
+                    image=ImageOps.exif_transpose(image); image.thumbnail(dimensions)
+                    bg=Image.new('RGB',image.size,'white'); rgba=image.convert('RGBA'); bg.paste(rgba,mask=rgba.getchannel('A'))
+                    bg.save(page,'PDF',resolution=150,quality=quality)
+                parts.append(str(page))
+            if len(parts)==1: out.write_bytes(pathlib.Path(parts[0]).read_bytes())
+            else:
+                out.unlink(missing_ok=True); run('pdfunite',*parts,str(out))
+            if out.stat().st_size<=20*1024*1024: break
+        if out.stat().st_size>20*1024*1024: raise ValueError('El archivo supera 20 MB; divide el lote.')
     elif mode=='wordpdf':
         # Solo .doc/.docx, perfil aislado y macros desactivadas con nivel máximo.
         profile=d/'lo-profile'; user=profile/'user'; user.mkdir(parents=True,exist_ok=True)
@@ -30,13 +40,15 @@ def convert(mode, out, args):
         for i in range(1,n+1):
             if i>1: doc.add_page_break()
             content=run('pdftotext','-f',str(i),'-l',str(i),'-layout',str(src),'-').decode('utf-8','replace').replace('\x0c','').strip()
-            if content:
+            # Keep every page that contains graphics as a page image rather than dropping its images.
+            graphic=any(re.match(rb'^\s*\d+\s+\d+\s+(?:image|mask|smask)\b', line) for line in run('pdfimages','-f',str(i),'-l',str(i),'-list',str(src)).splitlines())
+            if content and not graphic:
                 for line in content.splitlines(): doc.add_paragraph(line.rstrip())
             else:
                 prefix=d/f'page-{i}';run('pdftoppm','-f',str(i),'-l',str(i),'-scale-to','1200','-singlefile','-png',str(src),str(prefix));doc.add_picture(str(prefix)+'.png',width=Inches(5.7))
         doc.save(out)
     elif mode=='unirpdf':
-        if sum(pages(p) for p in args)>40: raise ValueError('Máximo 40 páginas en total.')
+        if sum(pages(p) for p in args)>100: raise ValueError('Máximo 100 páginas en total.')
         run('pdfunite',*args,str(out))
     elif mode=='dividirpdf':
         n=pages(src); start,end=map(int,args[1:3]);

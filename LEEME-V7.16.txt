@@ -1,0 +1,12 @@
+DAGIL BOT V7.16 - actualización acumulativa para el repositorio existente.
+Descomprime y sube los archivos conservando sus rutas. No borres otros archivos ni /data.
+El Dockerfile instala yt-dlp[default] en canal nightly mediante pip --pre, recomendado por el proyecto para fallos de extracción. Node 22 y FFmpeg siguen incluidos. Comprueba la versión en el registro de compilación.
+Comandos:
+*DAGIL musica nombre
+*DAGIL video nombre
+*DAGIL musica diagnostico
+*DAGIL video diagnostico
+También se aceptan enlaces HTTPS directos de YouTube, SoundCloud y Vimeo con las formas admitidas. Usa contenido propio o autorizado. SoundCloud se añade a la búsqueda de audio. Las fuentes existentes se mantienen.
+El diagnóstico verifica que el binario responde a --version; no garantiza acceso a los proveedores. Los bloqueos de origen, límites de duración (audio 10 min, video 5 min), tamaño (20 MB), y restricciones se mantienen. No se evaden controles de acceso.
+Pruebas locales: búsqueda y envío simulados, selección SoundCloud, enlaces permitidos y rechazados, conversión real FFmpeg a MP4 H.264/AAC, generación de MP3, limpieza de sesiones y diagnóstico. La red del entorno local no permite instalar yt-dlp; no se hizo una descarga real ni se desplegó el bot. El usuario debe subir a GitHub y comprobar Railway.
+Fuente: https://github.com/yt-dlp/yt-dlp#update-channels

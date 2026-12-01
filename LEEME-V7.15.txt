@@ -1,0 +1,10 @@
+DAGIL BOT V7.15 — Actualización acumulativa sobre V7.14
+Descomprime y sube los archivos respetando sus carpetas a la raíz del repositorio STICKERS. No borres los archivos originales V6 ni las sesiones de /data. El Dockerfile aplica los parches acumulados. No se modifica el login, vinculación, identidad ni selector.
+
+MULTIMEDIA: música como MP3, video como MP4. Se añade Internet Archive para archivos públicos con licencia CC BY, CC BY-SA, CC0 o dominio público. Se mantienen Jamendo (JAMENDO_CLIENT_ID opcional), Wikimedia y las búsquedas existentes. No se instala Snaptube ni se evita ninguna restricción de descarga. Las fuentes reales pueden rechazar descargas. Se cierra la selección después de enviar; si falla, conserva las opciones.
+
+PDF: escribe *DAGIL imgpdf, envía todas las imágenes individualmente o en álbum, y selecciona Generar PDF o escribe *DAGIL imgpdf listo. *DAGIL imgpdf uno permite convertir una sola imagen adjunta. Se procesan en orden de recepción, con cola independiente por usuario. Límites: 100 archivos, 128 MB por lote, 12 MB por archivo, PDF de salida 20 MB, 15 minutos de inactividad. PDF a Word conserva páginas con imágenes mediante representación de página; esas páginas no son texto editable. Máximo 100 páginas, sujeto al tiempo y tamaño del servidor.
+
+JUEGOS: trivia con selector A/B/C, respuesta errónea vuelve a la misma pregunta, respuesta acertada termina la partida. Adivinanzas también permiten reintentar. El humor usa 40 frases distintas por ciclo, dirigidas al bot o a la situación; vocabulario sensible no usado como insulto. Sticker con audio: mensaje de cierre breve, experimental. Cancelar elimina operaciones pendientes y listas de búsqueda.
+
+PRUEBAS: sintaxis de módulos y parche, prueba local con 12 imágenes -> PDF de 12 páginas -> DOCX con 12 imágenes, cola de archivos y cierre, rotación de humor y validación de fuente Archive con respuestas simuladas, y prueba de trivia sobre fixture del código. No se hizo despliegue ni prueba real con WhatsApp/Railway; no se probó el build completo contra el repositorio.

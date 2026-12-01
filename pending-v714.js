@@ -1,6 +1,6 @@
 const pending=new Map(),TTL=120000;
 const textKinds={musica:'🎵 Escribe el nombre de la canción.',video:'🎬 Escribe el nombre del video.',imagen:'🖼️ Escribe qué imagen buscas.',buscar:'🔎 Escribe qué deseas buscar.'};
-const mediaKinds={sticker:'Adjunta una imagen o video corto.',stickeraudio:'Adjunta un video con sonido (máx. 25 s).',toimg:'Envía un sticker.',imgpdf:'Adjunta una imagen.',wordpdf:'Adjunta un documento Word.',pdfword:'Adjunta un PDF.',comprimirpdf:'Adjunta un PDF.',pdfimg:'Adjunta un PDF.'};
+const mediaKinds={sticker:'Adjunta una imagen o video corto.',stickeraudio:'Adjunta un video con sonido (máx. 25 s).',toimg:'Envía un sticker.',wordpdf:'Adjunta un documento Word.',pdfword:'Adjunta un PDF.',comprimirpdf:'Adjunta un PDF.',pdfimg:'Adjunta un PDF.'};
 export function pendingKey(n,id,sender){return JSON.stringify([n,id,sender])}
 export function awaiting(key){const entry=pending.get(key);if(entry&&entry.until>Date.now())return entry;if(entry)pending.delete(key);return null}
 export function cancelPending(key){return pending.delete(key)}
