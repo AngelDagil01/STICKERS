@@ -4,3 +4,10 @@ Sube todos los archivos a GitHub y conserva PORT=8765 y STUDIO_ACCESS_KEY (clave
 V13: captura de video mediante canvas; no se elimina la sesión por errores de conversión. Un reinicio de Railway todavía pierde las sesiones en memoria.
 
 V14: vinculación móvil por número, vista del código, acceso a la app y comprobación al regresar. El código solo se muestra como texto si WhatsApp expone data-link-code; de lo contrario se conserva la captura. No se modifica el conversor ni el envío de V13. Requiere prueba real en Android/iOS.
+
+## Menú interactivo, música y sticker sonoro
+
+- `*DAGIL menu` muestra categorías con selector. Las opciones también incluyen su comando escrito para clientes que no muestran el selector. Botones/listas se procesan por la misma ruta de permisos; no conceden permisos adicionales.
+- `*DAGIL musica diabla` busca hasta cinco resultados públicos. La selección pertenece al remitente y al chat y vence en cinco minutos. La elección descarga audio MP3, hasta 10 minutos/20 MB. Solo se procesa una descarga a la vez. Se usa yt-dlp 2026.11.23, sin cookies, cuentas, claves ni mecanismos para saltar restricciones. Algunas fuentes pueden rechazar búsquedas/descargas desde el alojamiento; se informa el error al usuario.
+- `*DAGIL stickeraudio` respondiendo a un video usa el convertidor anterior (WebP animado + OGG/Opus, hasta 25 segundos). El adaptador ahora sube ambas pistas y codifica el envoltorio de sonido `Message.134/1/26` con audio en `StickerMessage.26`, conforme a WhiskeySockets/Baileys#2932. Solo los hashes de stickers registrados se modifican; el resto del tráfico conserva su codificación normal. No convierte este comando en un MP4. La prueba de wire format pasa, pero la bocina y reproducción deben verificarse en teléfonos reales (rollout y límites variables de WhatsApp).
+- No se cambia ni se elimina la autenticación de `/data/baileys` ni las configuraciones de grupos/contactos. No se requiere volver a vincular por esta actualización.

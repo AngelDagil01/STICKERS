@@ -1,3 +1,4 @@
+import {interactiveMenu,musicCommand} from './interactive.js';
 import {commands,canonical,groupCommand,isChatId} from './commands.js';
 import {portraitSender} from './sender.js';
 import {checkBrowser,retryAllowed,memorySample} from './supervision.js';
@@ -140,6 +141,8 @@ if(['stickeraudio','stikeraudio','sa'].includes(q))return handleSoundSticker({ms
 const image=new MessageMedia('image/webp',fs.readFileSync(result.webp).toString('base64'),'dagil.webp');
 return c.sendMessage(groupId,image,{sendMediaAsSticker:true,stickerName:'DAGIL',stickerAuthor:'BOT CREADO POR DAGIL',waitUntilMsgSent:true,stickerAudio:{data:fs.readFileSync(result.audio).toString('base64'),mimetype:'audio/ogg; codecs=opus',duration:result.duration}});
 }});
+if(q==='musica')return musicCommand({args,key:sessionKey,reply,choices:(title,rows)=>c.sendChoices?c.sendChoices(groupId,title,rows):reply(title+'\n'+rows.map(r=>r.id).join('\n')),send:file=>c.sendMessage(groupId,MessageMedia.fromFilePath(file))});
+if(q==='menu')return interactiveMenu({args,g,isOwner,isGroup,reply,choices:(title,rows)=>c.sendChoices?c.sendChoices(groupId,title,rows):reply(title+'\n'+rows.map(r=>r.id).join('\n'))});
 if(await extra({q,args,msg,key:sessionKey,reply,sendMedia:(file,caption)=>c.sendMessage(groupId,MessageMedia.fromFilePath(file),{caption}),ffmpeg:process.env.FFMPEG_PATH||'/usr/bin/ffmpeg'})!==false)return;
 if(['menu','help','h'].includes(q))return c.sendMessage(groupId,chatMenu({...g,isGroup}),{quotedMessageId:msg.id._serialized,sendAvatar:true});if(q==='ping')return reply('🏓 Pong. Bot conectado.');if(['info','infobot'].includes(q))return reply('DAGIL · No sabía el sabor umami · Dos sesiones independientes · Solo grupos autorizados');
 if(q==='principal'){admin();g.primary=n;save();return reply('Este número será el bot principal del grupo.')}
