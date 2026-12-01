@@ -1,0 +1,42 @@
+DAGIL BOT V7 — ACTUALIZACIÓN SOBRE STICKERS V6
+=============================================
+Este ZIP es un parche de actualización, NO un repositorio completo.
+Base: AngelDagil01/STICKERS, rama main, versión 6.0.0 leída el 1 de diciembre de 2026.
+
+INSTALACIÓN
+1. Descomprime el ZIP. En GitHub, abre el repositorio STICKERS.
+2. Pulsa Add file > Upload files y arrastra los archivos descomprimidos, incluyendo la carpeta scripts (mantén la estructura). El Dockerfile reemplaza el anterior. No borres los demás archivos de GitHub, incluidos server.js, baileys.js, commands.js, core.js, extras.js, sound-sticker.js, sound-wire.js, package.json, package-lock.json, public/ y los scripts existentes.
+3. Commit changes. Railway debe construir con el Dockerfile. Si no se despliega automáticamente, pulsa Redeploy desde Railway.
+4. Conserva las variables ADMIN_PASSWORD, BOT_NUMBERS, WHATSAPP_ENGINE=baileys y el volumen /data. No borres sesiones ni state.json. No es necesario vincular de nuevo si el volumen sigue intacto.
+5. En Railway verifica logs: "DAGIL V7: actualización aplicada" durante la construcción. El panel reportará 7.0.0. Si una ancla no coincide, no fuerces el despliegue: este ZIP está hecho para la V6 leída.
+
+NUEVO
+*DAGIL menu               Menú por categorías, botones y lista alternativa.
+*DAGIL musica diabla      Selección de hasta cinco resultados, audio MP3.
+*DAGIL video nombre       Selección de hasta cinco resultados, video MP4.
+*DAGIL stickeraudio       En la descripción de un video con sonido o al responderlo; hasta 25 s (experimental).
+*DAGIL ilovepdf           Herramientas PDF; también acepta iloveped.
+*DAGIL imgpdf             Adjunta una imagen con este comando o responde a una imagen.
+*DAGIL imgpdf lote        Inicia un lote.
+*DAGIL imgpdf agregar     Adjunta cada imagen con este comando.
+*DAGIL imgpdf listo       Genera el PDF de todas las imágenes.
+*DAGIL wordpdf            Adjunta o responde a un DOC/DOCX.
+*DAGIL pdfword            Adjunta o responde a un PDF. Texto editable aproximado; páginas escaneadas como imágenes.
+*DAGIL unirpdf lote       Inicia un lote PDF.
+*DAGIL unirpdf agregar    Adjunta cada PDF con este comando.
+*DAGIL unirpdf listo      Genera el PDF unido.
+*DAGIL dividirpdf 2 5     Extrae páginas 2 a 5 del PDF adjunto o citado.
+*DAGIL comprimirpdf       Comprime el PDF adjunto o citado.
+*DAGIL rotarpdf 90        Rota 90, 180 o 270 grados.
+*DAGIL pdfimg             Convierte PDF a JPG en ZIP.
+*DAGIL cancelar           Cancela un lote, edición o juego.
+
+Los comandos nuevos aparecen en el registro de switches por chat y respetan los permisos de búsqueda. Se conservan las funciones de V6, avatar y panel. Humor ampliado; no se usan insultos por orientación sexual. El menú de documentos procesa archivos localmente en Railway, no se envían a iLovePDF. Límite por archivo: 12 MB; 8 archivos/24 MB en lotes; PDF de hasta 40 páginas para operaciones PDF. Salida 20 MB. Una conversión/descarga activa a la vez. Los archivos temporales se eliminan al finalizar/cancelar/vencer el lote.
+
+LIMITACIONES Y PRUEBAS
+- Pruebas locales de sintaxis JS y Python, imágenes a PDF, Word a PDF, PDF a Word, unir, extraer, comprimir y PDF a imágenes: correctas. Selección de medios con descargador simulado: MIME correcto, selección aislada por usuario y chat; permisos del menú y lotes de imagen: correctos. QPDF no está instalado en el entorno de prueba local; rotación requiere comprobar en Railway.
+- No se construyó la imagen Docker completa ni se conectó WhatsApp real en este entorno. No se garantiza el despliegue ni la reproducción sonora sin prueba real.
+- Sticker con sonido: la integración no oficial de Baileys usa el formato experimental descrito en https://github.com/WhiskeySockets/Baileys/issues/2932. WhatsApp puede mostrar el sticker sin audio o no mostrarlo según la versión. Prueba primero un video MP4 con sonido de 5 a 10 segundos; no se sustituye silenciosamente por un video.
+- Los botones nativos son experimentales y pueden no aparecer en algunos clientes. Se manda también una alternativa de texto. La descarga de contenido propio/autorizado depende de que la fuente permita descargar sin autenticación o restricciones. No se evaden restricciones.
+- PDF a Word no conserva exactamente diseño, imágenes mixtas ni tablas. No realiza OCR. La conversión de Office aumenta el tamaño de la imagen Docker y consumo de RAM durante conversiones. Verifica recursos de Railway y usa solo documentos confiables.
+- Los archivos de la versión V6 no se incluyen para evitar sobreescribirlos con una reconstrucción incompleta; el script apply-v7.cjs aplica cambios comprobando anclas durante la construcción.
