@@ -1,0 +1,6 @@
+DAGIL V7.12 — SOLO MENÚS
+Mantiene todos los archivos y ajustes de V7.11, incluidos nombre, fotografía, switch, comandos y sesión.
+Subir contenido al mismo repositorio, reemplazando archivos correspondientes. No borrar /data ni volver a vincular.
+El botón de prueba y *DAGIL usan la misma lista interactiva. Las opciones no se envían como texto previo. Si está activada la imagen, se manda un retrato breve separado. El menú textual solo aparece si falla explícitamente el envío interactivo o no hay soporte.
+Por defecto usa ListMessage clásico (alternativa para iOS); *DAGIL menu original cambia a selector native_flow para ese chat durante la sesión del proceso, *DAGIL menu clasico vuelve al clásico. No altera permisos. Todos los menús y resultados de búsqueda usan el formato elegido por chat.
+WhatsApp puede aceptar un envío y no mostrarlo. No está verificado en un dispositivo real.
