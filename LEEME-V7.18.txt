@@ -1,0 +1,14 @@
+DAGIL BOT V7.18 — Multimedia directa
+Actualización acumulativa para el repositorio AngelDagil01/STICKERS. Subir archivos reemplazando los correspondientes, conservar el resto del repositorio y el volumen /data.
+
+*DAGIL musica Xavi Diabla — intenta enviar MP3 directamente.
+*DAGIL video Xavi Diabla — intenta enviar MP4 directamente.
+*DAGIL video lista Xavi Diabla — abre el selector de resultados.
+*DAGIL musica lista Xavi Diabla — abre el selector de resultados.
+También admite enlaces autorizados de Dailymotion, SoundCloud, Vimeo y YouTube.
+
+Se recupera la búsqueda habitual de YouTube; se añade Dailymotion para video. Se conservan SoundCloud para audio y las fuentes libres de V7.17. El resultado automático debe contener todos los términos del título, con una coincidencia alta. Se prueban como máximo dos proveedores. Si no hay coincidencia clara o no se puede descargar, muestra opciones o un error, sin enviar un resultado ajeno. No se ocultan errores de proveedor ni se evita ningún bloqueo de acceso. Los archivos deben ser de descarga autorizada. Límite de salida 20 MB, videos 5 minutos, audio 10 minutos. No requiere una clave nueva para Dailymotion.
+
+Pruebas locales: sintaxis JS, ranking, URL permitida, Dailymotion simulado, reintento automático tras fallo de proveedor, conversión local MP4 con FFmpeg, envío simulado MP3/MP4, listado y limpieza de sesión. No se ha realizado descarga real en Railway ni despliegue desde esta sesión. La disponibilidad depende del proveedor; si YouTube rechaza Railway no se puede garantizar el video oficial.
+
+No se cambian login, vinculación, panel, identidad, juegos, PDF ni stickers. No borrar sesiones.

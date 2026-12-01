@@ -1,3 +1,4 @@
+import {dailyRows,rankRows,ytRows} from './search-v718.js';
 import {directMedia,downloadYtdlp,formatMediaError,scRows} from './multimedia-v716.js';
 import {alternativeRows,downloadAlternative} from './sources-v714.js';
 import {commands,groupCommand} from './commands.js';
@@ -23,13 +24,13 @@ const PAGE_SIZE=7,MAX_RESULTS=30,SESSION_MS=15*60*1000;
 function showDuration(n){if(!Number.isFinite(n)||n<=0)return '';return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')}
 export function mediaPage(session,kind,page=0){
  const pages=Math.ceil(session.rows.length/PAGE_SIZE);const p=Math.max(0,Math.min(pages-1,Math.floor(Number(page)||0)));
- const start=p*PAGE_SIZE,rows=session.rows.slice(start,start+PAGE_SIZE).map((r,i)=>({title:`${start+i+1}. ${r.title}`.slice(0,72),description:[r.source==='jamendo'?'Jamendo':r.source==='commons'?'Wikimedia':r.source==='archive'?'Internet Archive':r.source==='soundcloud'?'SoundCloud':r.source==='vimeo'?'Vimeo':r.source==='peertube'?'PeerTube':'YouTube',showDuration(r.duration)].filter(Boolean).join(' · '),id:`*DAGIL ${kind} elegir ${session.token} ${start+i}`}));
+ const start=p*PAGE_SIZE,rows=session.rows.slice(start,start+PAGE_SIZE).map((r,i)=>({title:`${start+i+1}. ${r.title}`.slice(0,72),description:[r.source==='jamendo'?'Jamendo':r.source==='commons'?'Wikimedia':r.source==='archive'?'Internet Archive':r.source==='soundcloud'?'SoundCloud':r.source==='vimeo'?'Vimeo':r.source==='peertube'?'PeerTube':r.source==='dailymotion'?'Dailymotion':'YouTube',showDuration(r.duration)].filter(Boolean).join(' · '),id:`*DAGIL ${kind} elegir ${session.token} ${start+i}`}));
  if(p>0)rows.push({title:'← Anteriores',id:`*DAGIL ${kind} pagina ${session.token} ${p-1}`});
  if(p+1<pages)rows.push({title:'Más resultados →',id:`*DAGIL ${kind} pagina ${session.token} ${p+1}`});
  rows.push({title:'↩ Multimedia',id:'*DAGIL menu multimedia'});
  return {title:`${kind==='video'?'🎬':'🎵'} ${session.query} · ${p+1}/${pages} (${session.rows.length} resultados)`,rows};
 }
-export async function musicCommand({args,key,reply,choices,send,run=execute,alternatives=alternativeRows,download=downloadAlternative,kind='musica'}){
+export async function musicCommand({args,key,reply,choices,send,run=execute,alternatives=alternativeRows,download=downloadAlternative,daily=dailyRows,kind='musica'}){
  let dir;const video=kind==='video',noun=video?'video':'audio',sessionKey=key+':'+kind;
  const show=(session,page=0,prefix='')=>{const {title,rows}=mediaPage(session,kind,page);return present(prefix+title,rows,reply,choices)};
  try{
@@ -52,19 +53,37 @@ export async function musicCommand({args,key,reply,choices,send,run=execute,alte
     selections.delete(sessionKey);return sent; // Completed: discard the used selection.
    }catch(e){return await show(session,Math.floor(index/PAGE_SIZE),'⚠️ '+e.message+'\n\n')}finally{busy=false}
   }
-  let query=args.join(' ').trim().slice(0,300);const explicitYoutube=/^youtube\s+/i.test(query);if(explicitYoutube)query=query.replace(/^youtube\s+/i,'');const direct=directMedia(query);if(/https?:\/\//i.test(query)&&!direct)return reply('Enlace no admitido. Usa un enlace autorizado de YouTube, SoundCloud o Vimeo, o busca por nombre.');
+  let query=args.join(' ').trim().slice(0,300);let listOnly=/^lista\s+/i.test(query);if(listOnly)query=query.replace(/^lista\s+/i,'');const explicitYoutube=/^youtube\s+/i.test(query);if(explicitYoutube){query=query.replace(/^youtube\s+/i,'');listOnly=true}const direct=directMedia(query);if(/https?:\/\//i.test(query)&&!direct)return reply('Enlace no admitido. Usa un enlace de descarga autorizado o busca por nombre.');
   for(const [k,s]of selections)if(s.until<Date.now())selections.delete(k);
   if((selections.size>=100&&!selections.has(sessionKey))||searches>=2)throw Error('Hay demasiadas búsquedas activas. Intenta de nuevo.');
-  if(direct){const session={rows:[direct],token:crypto.randomBytes(6).toString('hex'),until:Date.now()+SESSION_MS,query:'Enlace directo'};selections.set(sessionKey,session);return show(session);}
-  searches++;let alt=[],youtube=[],sc=[],errors=[];try{
-    const jobs=[['alt',()=>alternatives(query,kind)]];
-    if(!video&&!explicitYoutube)jobs.push(['sc',()=>run(['--dump-single-json','--flat-playlist','--playlist-end','30','--','scsearch30:'+query],45000)]);
-    if(explicitYoutube)jobs.push(['yt',()=>run(['--dump-single-json','--flat-playlist','--playlist-end','30','--','ytsearch30:'+query],60000)]);
-    const results=await Promise.allSettled(jobs.map(([,job])=>job()));
-    results.forEach((r,i)=>{if(r.status==='rejected'){errors.push(r.reason?.message);return}try{if(jobs[i][0]==='alt')alt=r.value;else if(jobs[i][0]==='sc')sc=scRows(JSON.parse(r.value));else youtube=(JSON.parse(r.value).entries||[]).filter(v=>v&&/^[\w-]{11}$/.test(v.id)&&!v.is_live&&(!v.duration||v.duration<=(video?300:600))).map(v=>({source:'youtube',id:v.id,title:String(v.title||noun).slice(0,75),duration:v.duration}));}catch(e){errors.push(e.message)}});
-  }finally{searches--}
-  const rows=[],seen=new Set();for(let i=0;rows.length<MAX_RESULTS&&i<MAX_RESULTS;i++){for(const list of [alt,sc,youtube]){const row=list[i],id=row?.source+':'+row?.id;if(row&&!seen.has(id)&&rows.length<MAX_RESULTS){seen.add(id);rows.push(row)}}}
-  if(!rows.length)return reply('No encontré archivos descargables de '+(video?'PeerTube, Wikimedia o Internet Archive':'SoundCloud, Wikimedia, Internet Archive o Jamendo')+'. Prueba otro título o un enlace autorizado.'+(errors.length?' '+errors[0]:''));
-  const session={rows,token:crypto.randomBytes(6).toString('hex'),until:Date.now()+SESSION_MS,query};selections.set(sessionKey,session);return show(session);
+  selections.delete(sessionKey);
+  let rows=[],errors=[];
+  if(direct){rows=[direct]}else{
+   searches++;try{
+    const jobs=explicitYoutube?[['yt',()=>run(['--dump-single-json','--flat-playlist','--playlist-end','15','--','ytsearch15:'+query],35000)]]:video?[
+     ['daily',()=>daily(query)],['yt',()=>run(['--dump-single-json','--flat-playlist','--playlist-end','15','--','ytsearch15:'+query],35000)],['alt',()=>alternatives(query,kind)]
+    ]:[['sc',()=>run(['--dump-single-json','--flat-playlist','--playlist-end','20','--','scsearch20:'+query],35000)],['alt',()=>alternatives(query,kind)],['yt',()=>run(['--dump-single-json','--flat-playlist','--playlist-end','15','--','ytsearch15:'+query],35000)]];
+    const results=await Promise.allSettled(jobs.map(([,job])=>Promise.race([Promise.resolve().then(job),new Promise((_,reject)=>{const t=setTimeout(()=>reject(Error('Tiempo de búsqueda agotado')),36000);t.unref?.()})])));
+    const all=[];results.forEach((r,i)=>{if(r.status==='rejected'){errors.push(jobs[i][0]+': '+r.reason?.message);return}try{all.push(...(jobs[i][0]==='sc'?scRows(JSON.parse(r.value)):jobs[i][0]==='yt'?ytRows(r.value,kind):r.value))}catch(e){errors.push(jobs[i][0]+': '+e.message)}});
+    rows=rankRows(query,all).slice(0,MAX_RESULTS);
+   }finally{searches--}
+  }
+  if(!rows.length)return reply('No encontré una coincidencia con ese título. Escribe el artista y la canción, o pega un enlace de descarga autorizado.');
+  const session={rows,token:crypto.randomBytes(6).toString('hex'),until:Date.now()+SESSION_MS,query:direct?'Enlace directo':query};selections.set(sessionKey,session);
+  if(listOnly)return show(session);
+  // Automatic mode: use at most one strongly matching result per provider, and only try two providers.
+  // Covers/remixes are offered in the list, never silently substituted for an original.
+  const candidates=[],providers=new Set();for(const row of rows){if(!direct&&(row.score<100||providers.has(row.source)))continue;providers.add(row.source);candidates.push(row);if(candidates.length>=2)break}
+  if(!candidates.length)return show(session,0,'No hay una coincidencia suficientemente exacta para elegir automáticamente.\n');
+  if(busy)return show(session,0,'Hay otra descarga en curso. Selecciona cuando termine.\n');busy=true;
+  try{await reply(`⬇️ Buscando archivo ${video?'MP4':'MP3'}…`);let lastError='';
+   for(const row of candidates){dir=fs.mkdtempSync(path.join(os.tmpdir(),'dagil-auto-'));let file;
+    try{file=['commons','jamendo','archive','peertube'].includes(row.source)?await download(row,dir,kind):await downloadYtdlp(row,dir,kind,(a,t)=>run(a,Math.min(t,85000)));if(!fs.existsSync(file)||!fs.statSync(file).size||fs.statSync(file).size>20*1024*1024)throw Error('Archivo vacío o mayor de 20 MB');}
+    catch(e){lastError=e.message;console.error('[media auto]',row.source,e.message);fs.rmSync(dir,{recursive:true,force:true});dir=undefined;continue;}
+    // A failed WhatsApp send is not a provider failure: do not send a second copy.
+    const sent=await send(file,video?'video/mp4':'audio/mpeg');if(!sent)throw Error('WhatsApp no confirmó el envío.');selections.delete(sessionKey);if(row.credit)await reply('Fuente: '+row.credit).catch(()=>{});return sent;
+   }
+   return show(session,0,'⚠️ Encontré el título, pero las fuentes no entregaron el archivo. '+lastError+'\n');
+  }finally{busy=false}
  }catch(e){return reply('⚠️ '+e.message)}finally{if(dir)fs.rmSync(dir,{recursive:true,force:true})}
 }
