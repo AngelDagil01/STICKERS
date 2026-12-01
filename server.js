@@ -50,8 +50,6 @@ function start(n){
  installSender(c,n);clients.set(n,c);arm();log(n,'iniciando');
  // Telemetría de memoria durante la carga (sin tokens ni argumentos): deja evidencia de qué proceso consume y si hay oom_kill.
  let samples=0;const sampler=setInterval(()=>{if(!current()||++samples>60){clearInterval(sampler);return}const m=memorySample();log(n,'memoria','cgroup '+m.currentMb+'/'+m.maxMb+'MB oom_kill='+m.oomKill+' top='+m.top.join(','))},3000);sampler.unref();
- // Ahorro de memoria del renderizador: no se descargan imágenes, medios ni fuentes remotas (los medios de mensajes van por blob/fetch y no se tocan).
- const hook=setInterval(()=>{const page=c.pupPage;if(!page)return;clearInterval(hook);page.setRequestInterception(true).then(()=>page.on('request',req=>{if(req.isInterceptResolutionHandled?.())return;['image','media','font'].includes(req.resourceType())?req.abort().catch(()=>{}):req.continue().catch(()=>{})})).catch(e=>log(n,'sin filtro de recursos',e.message))},20);setTimeout(()=>clearInterval(hook),30000).unref();
  c.on('qr',async qr=>{try{const image=await QRCode.toDataURL(qr);if(current()){Object.assign(s,{status:'esperando vinculación',qr:image,code:null,updatedAt:Date.now()});arm()}}catch{s.error='No se pudo generar el QR'}});
  c.on('loading_screen',(percent,message)=>{if(current()){s.progress=Number(percent);s.detail=String(message||'Cargando WhatsApp');s.updatedAt=Date.now();log(n,'carga',percent)}});
  c.on('change_state',state=>{if(current()){s.waState=state;log(n,'estado',state)}});
