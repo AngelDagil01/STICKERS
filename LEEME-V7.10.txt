@@ -1,0 +1,6 @@
+DAGIL V7.10 — Restauración del selector original
+Subir los archivos y carpetas de este ZIP a la raíz del mismo repositorio. No borrar /data ni desvincular WhatsApp.
+Se recupera exactamente el relay con additionalNodes (biz/interactive/native_flow) de V7.4, conservando single_select y el límite de diez opciones.
+El menú no lleva encabezado de imagen: el retrato de prueba se envía por separado si está activado. El nombre y el eslogan personalizados se conservan. Si WhatsApp rechaza el selector, el bot ofrece instrucciones en texto.
+El código de conexión y el panel de identidad permanecen como V7.9. El prefijo continúa siendo *DAGIL.
+Pruebas locales: sintaxis y simulación del envío del selector y su fallback. La recepción visual en iPhone/Android requiere probar el despliegue real.
