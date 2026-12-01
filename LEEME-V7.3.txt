@@ -1,0 +1,1 @@
+V7.3: corrige colisión de la función api del panel con branding.js. Nombre personalizado solo en firma y pie de selector; no cambia comandos. Subir todos los archivos, conservar repositorio y volumen. Recargar con Ctrl+F5.

@@ -1,0 +1,4 @@
+Actualización acumulativa sobre V6. Conserva branding V7.4.
+Los menús y resultados de búsqueda envían selector interactivo y una alternativa textual con comandos copiables, incluso si WhatsApp acepta el selector pero no lo muestra al destinatario.
+WhatsApp controla la visualización de botones. No se puede garantizar ni escribir en el campo de mensajes de grupos desde el bot.
+Subir los archivos a la raíz del repositorio conservando los archivos originales.
