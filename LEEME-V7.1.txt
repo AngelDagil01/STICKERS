@@ -1,0 +1,1 @@
+Sube todos los archivos de este ZIP sobre el repositorio actual STICKERS, sin borrar los anteriores. Conserva scripts/ y Dockerfile. Railway debe reconstruir la imagen. Menús: selector único, ayuda y navegación. El listado vocabulario.js es una referencia para moderación, no activa censura automática. Sticker sonoro y descarga real requieren prueba en WhatsApp.
