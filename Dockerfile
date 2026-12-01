@@ -7,5 +7,5 @@ COPY package*.json ./
 COPY scripts ./scripts
 RUN npm ci --omit=dev
 COPY . .
-RUN node scripts/apply-v7.cjs && node scripts/apply-branding.cjs && node --check server.js && node --check baileys.js && node --check interactive.js && node --check documents-v7.js
+RUN node scripts/apply-v7.cjs && node scripts/apply-branding.cjs && node scripts/apply-connection.cjs && node --check server.js && node --check baileys.js && node --check interactive.js && node --check documents-v7.js
 CMD ["node","server.js"]
