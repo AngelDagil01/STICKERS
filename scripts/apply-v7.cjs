@@ -31,6 +31,5 @@ patch('baileys.js',[
  ['seconds',"ptt:false,seconds:audio.duration","ptt:false,seconds:Math.max(1,Math.ceil(audio.duration))"],
  ['mime',"'.mp3':'audio/mpeg'","'.mp3':'audio/mpeg','.pdf':'application/pdf','.docx':'application/vnd.openxmlformats-officedocument.wordprocessingml.document','.zip':'application/zip'"],
  ['native flow',"buttons:[{name:'single_select',buttonParamsJson:JSON.stringify({title:'Elegir opción',sections:[{title:'DAGIL',rows:rows.map(r=>({id:r.id,title:r.title.slice(0,80),description:r.description||r.id}))}]})}]", "buttons:[{name:'single_select',buttonParamsJson:JSON.stringify({title:'Elegir opción',sections:[{title:'DAGIL',rows:rows.slice(0,10).map(r=>({id:r.id,title:r.title.slice(0,80),description:r.description||r.id}))}]})}]"],
- ['button relay',"await sock.relayMessage(jid,msg.message,{messageId:msg.key.id});return msg;","await sock.relayMessage(jid,msg.message,{messageId:msg.key.id,additionalNodes:[{tag:'biz',attrs:{},content:[{tag:'interactive',attrs:{type:'native_flow',v:'1'},content:[{tag:'native_flow',attrs:{v:'9',name:'mixed'}}]}]},...(!jid.endsWith('@g.us')?[{tag:'bot',attrs:{biz_bot:'1'}}]:[])]});return msg;"]
 ]);
 console.log('DAGIL V7.1: actualización aplicada. Se conserva la sesión y el panel V6.');

@@ -1,0 +1,1 @@
+Sube todos los archivos a la raíz del repositorio existente. Conserva /data y las sesiones. V7.8 restaura el selector original, ajusta recepción y firma personalizada. No probado en WhatsApp real.
