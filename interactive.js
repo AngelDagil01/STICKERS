@@ -73,20 +73,6 @@ export async function musicCommand({args,key,reply,choices,send,run=execute,alte
   }
   if(!rows.length)return reply('No encontré una coincidencia con ese título. Escribe el artista y la canción, o pega un enlace de descarga autorizado.');
   const session={rows,token:crypto.randomBytes(6).toString('hex'),until:Date.now()+SESSION_MS,query:direct?'Enlace directo':query};selections.set(sessionKey,session);
-  if(listOnly)return show(session);
-  // Automatic mode: use at most one strongly matching result per provider, and only try two providers.
-  // Covers/remixes are offered in the list, never silently substituted for an original.
-  const candidates=[],providers=new Set();for(const row of rows){if(!direct&&(row.score<100||providers.has(row.source)))continue;providers.add(row.source);candidates.push(row);if(candidates.length>=2)break}
-  if(!candidates.length)return show(session,0,'No hay una coincidencia suficientemente exacta para elegir automáticamente.\n');
-  if(busy)return show(session,0,'Hay otra descarga en curso. Selecciona cuando termine.\n');busy=true;
-  try{await reply(`⬇️ Buscando archivo ${video?'MP4':'MP3'}…`);let lastError='';
-   for(const row of candidates){dir=fs.mkdtempSync(path.join(os.tmpdir(),'dagil-auto-'));let file;
-    try{file=['commons','jamendo','archive','peertube'].includes(row.source)?await download(row,dir,kind):await downloadWithWorker(row,dir,kind,(a,t)=>run(a,Math.min(t,85000)));if(!fs.existsSync(file)||!fs.statSync(file).size||fs.statSync(file).size>20*1024*1024)throw Error('Archivo vacío o mayor de 20 MB');}
-    catch(e){if(video)rememberVideoError(sessionKey,row,e);lastError=e.message;console.error('[media auto]',row.source,e.message);fs.rmSync(dir,{recursive:true,force:true});dir=undefined;continue;}
-    // A failed WhatsApp send is not a provider failure: do not send a second copy.
-    const sent=await send(file,video?'video/mp4':'audio/mpeg');if(!sent)throw Error('WhatsApp no confirmó el envío.');selections.delete(sessionKey);if(video)lastVideoErrors.delete(sessionKey);if(row.credit)await reply('Fuente: '+row.credit).catch(()=>{});return sent;
-   }
-   return show(session,0,'⚠️ Encontré el título, pero las fuentes no entregaron el archivo. '+lastError+'\n');
-  }finally{busy=false}
+  return show(session); // V7.22: always choose a result before downloading.
  }catch(e){return reply('⚠️ '+e.message)}finally{if(dir)fs.rmSync(dir,{recursive:true,force:true})}
 }

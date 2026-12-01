@@ -1,0 +1,5 @@
+V7.22 — Música y video siempre muestran Elegir opción antes de descargar.
+Subir los archivos al repositorio existente, reemplazando los anteriores.
+Conserva el Dockerfile y el motor V7.21 sin modificaciones.
+No requiere motor Windows ni nueva vinculación.
+Los enlaces directos también requieren selección.
