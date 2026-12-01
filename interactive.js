@@ -1,5 +1,5 @@
 import {dailyRows,rankRows,ytRows} from './search-v718.js';
-import {directMedia,downloadYtdlp,formatMediaError,scRows} from './multimedia-v716.js';
+import {directMedia,downloadYtdlp,formatMediaError,scRows,safeMediaDetail} from './multimedia-v716.js';
 import {alternativeRows,downloadAlternative} from './sources-v714.js';
 import {commands,groupCommand} from './commands.js';
 import {commandAllowed} from './core.js';
@@ -17,9 +17,11 @@ export function execute(args,timeout=45000){return new Promise((resolve,reject)=
  let out='',err='',timedOut=false,overflow=false;const t=setTimeout(()=>{timedOut=true;p.kill('SIGKILL')},timeout);
  p.stdout.on('data',d=>{out+=d;if(out.length>2500000){overflow=true;p.kill('SIGKILL')}});p.stderr.on('data',d=>err=(err+d).slice(-4000));
  p.once('error',e=>{clearTimeout(t);reject(Error('Descargador no disponible: '+e.code))});
- p.once('close',code=>{clearTimeout(t);if(code===0&&!overflow&&!timedOut)return resolve(out);console.error('[yt-dlp]',err.replace(/https?:\/\/\S+/g,'[url]'));reject(Error(overflow?'Respuesta de búsqueda demasiado grande.':mediaError(err,timedOut)))})
+ p.once('close',code=>{clearTimeout(t);if(code===0&&!overflow&&!timedOut)return resolve(out);console.error('[yt-dlp]',err.replace(/https?:\/\/\S+/g,'[url]'));const detail=safeMediaDetail(err.split(/\r?\n/).filter(l=>/ERROR:|Error|failed/i.test(l)).at(-1)||err.split(/\r?\n/).filter(Boolean).at(-1)||'');const failure=Error(overflow?'Respuesta de búsqueda demasiado grande.':mediaError(err,timedOut));failure.mediaCode=/requested format|no video formats|no suitable formats|no formats found/i.test(err)?'FORMAT':'OTHER';failure.mediaDetail=detail;reject(failure)})
 })}
-export const selections=new Map();let busy=false;let searches=0;
+export const selections=new Map();const lastVideoErrors=new Map();
+function rememberVideoError(key,row,e){if(lastVideoErrors.size>=100&&!lastVideoErrors.has(key))lastVideoErrors.delete(lastVideoErrors.keys().next().value);lastVideoErrors.set(key,{until:Date.now()+SESSION_MS,source:row?.source||'desconocida',message:safeMediaDetail(e.message),detail:safeMediaDetail(e.mediaDetail)});}
+let busy=false;let searches=0;
 const PAGE_SIZE=7,MAX_RESULTS=30,SESSION_MS=15*60*1000;
 function showDuration(n){if(!Number.isFinite(n)||n<=0)return '';return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')}
 export function mediaPage(session,kind,page=0){
@@ -35,7 +37,7 @@ export async function musicCommand({args,key,reply,choices,send,run=execute,alte
  const show=(session,page=0,prefix='')=>{const {title,rows}=mediaPage(session,kind,page);return present(prefix+title,rows,reply,choices)};
  try{
   if(!args.length)return reply(`Escribe *DAGIL ${kind} nombre o enlace autorizado.`);
-  if(args.length===1&&args[0].toLowerCase()==='diagnostico'){try{const v=(await run(['--version'],15000)).trim();return reply('yt-dlp '+v+' · '+(video?'MP4':'MP3')+' · Diagnóstico del motor correcto.')}catch(e){return reply('Motor: '+e.message)}}
+  if(args.length===1&&args[0].toLowerCase()==='diagnostico'){try{const v=(await run(['--version'],15000)).trim(),last=video?lastVideoErrors.get(sessionKey):null;return reply('yt-dlp '+v+' · '+(video?'MP4':'MP3')+(last&&last.until>Date.now()?'\nÚltimo error ('+last.source+'): '+last.message+(last.detail?'\nDetalle: '+last.detail:''):'\nMotor disponible; no hay error reciente registrado.'))}catch(e){return reply('Motor: '+e.message)}}
   if(['elegir','pagina'].includes(args[0])){
    const session=selections.get(sessionKey),index=Number(args[2]);
    if(!session||session.token!==args[1]||session.until<Date.now()||!Number.isInteger(index)||index<0)return reply('Selección vencida. Busca otra vez.');
@@ -50,8 +52,8 @@ export async function musicCommand({args,key,reply,choices,send,run=execute,alte
     if(!fs.existsSync(file)||fs.statSync(file).size===0||fs.statSync(file).size>20*1024*1024)throw Error('Archivo no disponible o supera 20 MB.');
     const sent=await send(file,video?'video/mp4':'audio/mpeg');if(!sent)throw Error('WhatsApp no confirmó el envío.');
     if(row.credit)await reply('Fuente: '+row.credit).catch(()=>{});
-    selections.delete(sessionKey);return sent; // Completed: discard the used selection.
-   }catch(e){return await show(session,Math.floor(index/PAGE_SIZE),'⚠️ '+e.message+'\n\n')}finally{busy=false}
+    selections.delete(sessionKey);if(video)lastVideoErrors.delete(sessionKey);return sent; // Completed: discard the used selection.
+   }catch(e){if(video)rememberVideoError(sessionKey,session.rows[index],e);return await show(session,Math.floor(index/PAGE_SIZE),'⚠️ '+e.message+(video?'\nDetalle: *DAGIL VIDEO DIAGNOSTICO':'')+'\n\n')}finally{busy=false}
   }
   let query=args.join(' ').trim().slice(0,300);let listOnly=/^lista\s+/i.test(query);if(listOnly)query=query.replace(/^lista\s+/i,'');const explicitYoutube=/^youtube\s+/i.test(query);if(explicitYoutube){query=query.replace(/^youtube\s+/i,'');listOnly=true}const direct=directMedia(query);if(/https?:\/\//i.test(query)&&!direct)return reply('Enlace no admitido. Usa un enlace de descarga autorizado o busca por nombre.');
   for(const [k,s]of selections)if(s.until<Date.now())selections.delete(k);
@@ -79,9 +81,9 @@ export async function musicCommand({args,key,reply,choices,send,run=execute,alte
   try{await reply(`⬇️ Buscando archivo ${video?'MP4':'MP3'}…`);let lastError='';
    for(const row of candidates){dir=fs.mkdtempSync(path.join(os.tmpdir(),'dagil-auto-'));let file;
     try{file=['commons','jamendo','archive','peertube'].includes(row.source)?await download(row,dir,kind):await downloadYtdlp(row,dir,kind,(a,t)=>run(a,Math.min(t,85000)));if(!fs.existsSync(file)||!fs.statSync(file).size||fs.statSync(file).size>20*1024*1024)throw Error('Archivo vacío o mayor de 20 MB');}
-    catch(e){lastError=e.message;console.error('[media auto]',row.source,e.message);fs.rmSync(dir,{recursive:true,force:true});dir=undefined;continue;}
+    catch(e){if(video)rememberVideoError(sessionKey,row,e);lastError=e.message;console.error('[media auto]',row.source,e.message);fs.rmSync(dir,{recursive:true,force:true});dir=undefined;continue;}
     // A failed WhatsApp send is not a provider failure: do not send a second copy.
-    const sent=await send(file,video?'video/mp4':'audio/mpeg');if(!sent)throw Error('WhatsApp no confirmó el envío.');selections.delete(sessionKey);if(row.credit)await reply('Fuente: '+row.credit).catch(()=>{});return sent;
+    const sent=await send(file,video?'video/mp4':'audio/mpeg');if(!sent)throw Error('WhatsApp no confirmó el envío.');selections.delete(sessionKey);if(video)lastVideoErrors.delete(sessionKey);if(row.credit)await reply('Fuente: '+row.credit).catch(()=>{});return sent;
    }
    return show(session,0,'⚠️ Encontré el título, pero las fuentes no entregaron el archivo. '+lastError+'\n');
   }finally{busy=false}

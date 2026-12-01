@@ -1,0 +1,5 @@
+DAGIL V7.19 — corrección localizada en video.
+Sube el contenido del ZIP encima de V7.18, conservando rutas. No borres datos ni desvincules WhatsApp.
+Conserva la búsqueda, botones, identidad, login y audio de V7.18. El video admite formatos sin altura declarada y un formato alternativo cuando yt-dlp no encuentra el solicitado; no reintenta rechazos de acceso.
+Si un video falla, escribe *DAGIL VIDEO DIAGNOSTICO en el mismo chat desde el mismo usuario. Muestra el último error reciente del motor y el proveedor, sin URLs. Comparte ese texto para identificar la causa real.
+Pruebas locales: conversión MP4 de archivo de prueba, selección, reintento de formatos, diagnóstico simulado y no reintento de HTTP 403. Descargas reales y despliegue Railway no comprobados.
