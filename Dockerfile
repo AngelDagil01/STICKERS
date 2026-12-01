@@ -1,5 +1,5 @@
 FROM node:22-bookworm-slim
-ENV PUPPETEER_SKIP_DOWNLOAD=true CHROME_PATH=/usr/bin/chromium DATA_DIR=/data NODE_ENV=production
+ENV PUPPETEER_SKIP_DOWNLOAD=true CHROME_PATH=/usr/bin/chromium DATA_DIR=/data NODE_ENV=production NODE_OPTIONS=--max-old-space-size=192
 RUN apt-get update && apt-get install -y --no-install-recommends chromium ffmpeg ca-certificates fonts-liberation && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package*.json ./
