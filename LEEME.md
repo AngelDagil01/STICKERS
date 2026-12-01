@@ -1,92 +1,54 @@
-# V5.3 — recuperación y diagnóstico de conexión
-Actualiza TODO el contenido del repositorio, incluidas public y scripts. Conserva variables, volumen y comando de inicio de Railway. Tras el despliegue, Ctrl+F5: DAGIL V5.3.
+# DAGIL V6 — grupos, contactos y permisos por comando
 
-Antes de probar un comando, espera CONECTADO y pulsa Comprobar conexión. Informa si responde Chromium, si está instalado el puente de mensajes y cuántos grupos están cargados. No envía mensajes a nadie. El estado incluye la hora y nombre del último comando recibido, sin guardar su texto o argumentos. Si el diagnóstico falla inicia recuperación limitada a 3 veces por 10 minutos y conserva la vinculación. No declares que el bot funciona porque se ve una página de login o porque /health devuelve 200.
+## Actualizar
+Descomprime y sube TODO el contenido del ZIP a la raíz de AngelDagil01/STICKERS, incluidas public y scripts. No subas el ZIP ni la carpeta contenedora. Conserva el volumen, las variables y el comando de inicio que ya configuraste. Espera el despliegue nuevo en Railway y recarga con Ctrl+F5. El pie debe decir DAGIL V6.
 
-Se captura la promesa rechazada del manejador de navegación de whatsapp-web.js que aparecía en el registro Execution context was destroyed. Antes era una promesa sin capturar; ahora genera recuperación controlada. Cada 30 segundos se comprueba la respuesta del navegador y la presencia del puente de recepción. El estado conectado solo se marca tras comprobar ambos. Esto no equivale a una prueba de recepción y envío real: esa prueba sigue pendiente en tu cuenta.
+Variables: ADMIN_PASSWORD de al menos 12 caracteres; BOT_NUMBERS con uno o los dos números autorizados separados por coma; DATA_DIR=/data y volumen montado en /data. Mantén una réplica. El servidor lee PORT de Railway. No subas .env, sesiones ni node_modules a GitHub.
 
-El último comando recibido aparecerá arriba en la tarjeta del número. Si no aparece al escribir *DAGIL activar desde la cuenta vinculada dentro del grupo, falla la recepción. Si aparece y hay un error de comando, envía ese error y los Deploy Logs nuevos. Si el navegador se reinicia continuamente, revisa los logs y la memoria en Railway Metrics antes de cambiar parámetros o comprar más recursos. La recuperación se detiene para evitar un bucle sin límite.
+## Grupos y contactos
+Espera a CONECTADO. Actualizar grupos muestra ahora grupos y chats privados cargados en WhatsApp. Puedes filtrar por tipo y buscar por nombre. También puedes añadir un contacto por número completo, por ejemplo 50212345678; queda desactivado y no recibe mensajes al añadirlo.
 
-No borra perfiles ni cambia permisos. Los parches de instalación son estrictos y se detienen si la biblioteca cambia. Sigue usando la dependencia fijada 1.34.8. Pruebas locales con dobles de cliente; ninguna cuenta de WhatsApp fue conectada ni se enviaron mensajes durante las pruebas.
+Para cada chat selecciona bot principal, enciende Activar bot, ajusta permisos y guarda. Cada grupo o contacto tiene su propia configuración. Los chats privados también deben activarse explícitamente. Los números @lid se admiten cuando WhatsApp usa esos identificadores; prefiere el chat que aparece en la lista si ya existe. Al añadir por número se intenta asociar su identificador @lid en hasta dos segundos y se guarda la asociación si WhatsApp la devuelve. Si no lo devuelve, usa el chat detectado en la lista. Añadir un número por teléfono no garantiza que esté registrado en WhatsApp.
 
-# V5.2 — lista ligera y activación directa
-Sube TODO el contenido de este ZIP a GitHub. Conserva variables, volumen y comando de inicio configurado. Tras desplegar recarga con Ctrl+F5: debe decir DAGIL V5.2.
+Tras guardar, el botón Enviar prueba con retrato intenta enviar un mensaje real al chat seleccionado. Este botón permite distinguir un fallo de recepción de un fallo de envío. Si falla, muestra el error. No es una confirmación de entrega o lectura por el destinatario.
 
-Escribe *DAGIL activar DENTRO del grupo desde el número vinculado. Activa ese grupo y selecciona ese número como principal. Otros miembros, incluidos administradores, no pueden activarlo así. Si hay dos números vinculados y ambos escriben activar, el último seleccionado será el principal. Después prueba *DAGIL ping y abre el panel → Actualizar grupos para ajustar los switches y guardar.
+Desde el número vinculado puedes escribir *DAGIL activar dentro del chat para activarlo; solo funciona si no apagaste el switch activar. Después usa *DAGIL ping o *DAGIL menu. Tus amigos escriben los mismos comandos desde sus cuentas en los chats autorizados. El prefijo no distingue mayúsculas/minúsculas.
 
-La lista ahora solo lee identificadores y nombres desde los chats cargados en WhatsApp Web, sin actualizar en red metadatos ni mensajes. Si el navegador entero deja de responder, la lectura puede seguir fallando: no se declara éxito ni se inventan grupos. Los mensajes recientes de grupos permiten descubrirlos aunque falle la lista completa. No se responde en grupos sin activar. Los comandos también leen los participantes cargados localmente para evitar la consulta pesada. WhatsApp sigue validando las operaciones reales de moderación.
+## Switches individuales
+43 comandos canónicos con switches separados por chat. En contactos se ocultan los 12 que solo sirven para grupos. Al apagar uno se bloquea incluso para el dueño y se bloquean sus alias. Por ejemplo, apagar sticker bloquea también s; stickeraudio bloquea sa y stikeraudio; balance bloquea bal; menu bloquea help/h. Los alias no necesitan switches duplicados.
 
-Se mantienen los permisos, firma y audio experimental de versiones anteriores. No se ha enviado ningún mensaje real ni conectado a la cuenta del usuario durante las pruebas. Verifica activación y respuesta tras actualizar Railway.
+Se conservan los permisos generales de miembros de versiones anteriores. Para que un amigo pueda usar un comando deben estar habilitados su permiso general y su switch individual. El dueño conserva acceso a los permisos generales de miembros, pero respeta los switches individuales. Los comandos de expulsión y administración siguen reservados al número vinculado principal; los switches no otorgan esos privilegios a otros administradores.
 
-# Corrección V5.1: guardar grupos sin bloqueo
-Reemplaza todos los archivos del repositorio con el contenido de este ZIP, incluidas public y scripts. Conserva las variables, el volumen y el comando de arranque de limpieza de bloqueos que configuraste en Railway. No borres las sesiones.
+No hay expulsiones automáticas por advertencias. El bot debe ser administrador para expulsar o cambiar ajustes de WhatsApp. No expulsa administradores ni a sí mismo. Los comandos de grupo se rechazan en privados.
 
-Tras desplegar, recarga con Ctrl+F5. El pie debe decir DAGIL V5.1. Espera a conectado, pulsa Actualizar grupos, activa tu grupo y pulsa Guardar configuración. Debe mostrar Guardado.
+Los menús reflejan los switches individuales. Si apagas menu, ping o activar necesitarás el panel para volver a encenderlos. Cancelar también tiene switch: mantenlo activo si permites ediciones multimedia. Todos los cambios requieren Guardar configuración.
 
-El guardado ya no llama a getChatById: comprueba la pertenencia del número mediante la lista de grupos obtenida en el servidor durante los últimos 30 minutos. Los switches y la activación se escriben directamente en el archivo de configuración. No se aceptan grupos arbitrarios ni números que no pertenezcan a la lista observada.
+## Retrato
+Se incluye tu retrato pelón circular en public/avatar.png. Cada respuesta de texto intenta enviarse con ese retrato y su texto firmado como pie. Los textos largos se envían tras el retrato y los archivos se acompañan del retrato. Si falla la carga de imagen, se intenta el texto y el panel muestra el fallo de imagen. No se promete imagen si WhatsApp rechaza el envío.
 
-Conserva permisos de V5, administración solo desde el número vinculado principal y stickers con sonido experimentales. No se ha comprobado la cuenta real de WhatsApp ni el despliegue del usuario. Pruebas locales verifican guardado, persistencia y rechazo de un grupo no observado incluso si la consulta de un chat se bloquea.
+La foto redonda que aparece junto al nombre del remitente pertenece a la cuenta de WhatsApp. El botón Usar retrato como foto de perfil de este número permite cambiarla y solicita confirmación porque modifica esa cuenta. Adjuntar el retrato a una respuesta por sí solo no cambia la foto del perfil. Cualquiera que use ese número compartirá la misma foto de cuenta.
 
-# DAGIL V5 — Railway
-
-## Actualizar sin borrar las sesiones
-1. Descomprime este ZIP. En el repositorio AngelDagil01/STICKERS sube TODO el contenido de la carpeta: archivos de la raíz, public y scripts. No subas el ZIP ni una carpeta contenedora.
-2. Confirma el commit. Railway debe desplegar el commit nuevo en STICKERS / production. Conserva el volumen y estas variables:
-   - ADMIN_PASSWORD: contraseña privada de al menos 12 caracteres.
-   - BOT_NUMBERS: 50235029477,50245502314 (o solo uno de esos números).
-   - DATA_DIR: /data. El volumen debe estar montado exactamente en /data.
-   - PORT: el puerto configurado por Railway; el servidor lee esa variable.
-3. Se utiliza Dockerfile. Si configuraste un comando de inicio personalizado antiguo como node server.mjs, quítalo o cámbialo por node server.js.
-4. Espera a que termine el despliegue y recarga la web con Ctrl+F5. El pie debe decir DAGIL V5.
-5. Entra con tu contraseña. Las sesiones guardadas se intentan recuperar automáticamente. Si queda en error, pulsa Reiniciar conexión: conserva el perfil, no borra la vinculación.
-
-## Conectar y activar un grupo
-- Inicia una conexión y escanea el QR con el teléfono del número seleccionado. También existe Solicitar código cuando WhatsApp lo permita.
-- Autenticado no significa listo: espera a que el panel diga CONECTADO.
-- La carga tiene un límite de 3 minutos. Si no termina, muestra un error; revisa los Deploy Logs nuevos de Railway. No se simula una conexión exitosa.
-- Agrega el número vinculado a tu grupo desde WhatsApp. Al conectar, el panel consulta grupos automáticamente. Puedes pulsar Actualizar grupos para reintentar.
-- Selecciona el bot principal, enciende Activar bot en este grupo, ajusta los switches y pulsa Guardar configuración.
-- Prueba *DAGIL ping y luego *DAGIL menu desde tu propio WhatsApp vinculado. Se aceptan mayúsculas/minúsculas. No necesitas una cuenta distinta para emitir órdenes.
-
-## Dueño y miembros
-Solo la persona que escribe desde la cuenta vinculada elegida como bot principal puede usar:
-*DAGIL kick @persona
-*DAGIL warn @persona / warns / unwarn
-*DAGIL abrir / cerrar / link / todos
-*DAGIL bot on/off / principal / welcome on/off / antilink on/off / antispam on/off
-
-No basta con ser administrador del grupo: otros administradores y miembros no pueden ejecutar esas órdenes. Si vinculas dos números, solo responde el principal configurado para ese grupo. Para expulsar o cambiar ajustes de WhatsApp, el número del bot debe ser administrador. No expulsa al bot ni a otros administradores. No hay expulsiones automáticas por advertencias.
-
-Switches por grupo para los miembros:
-- Stickers y edición con audio.
-- Juegos (incluidas respuestas y letras del ahorcado).
-- Enlaces de búsquedas (no son descargas ni búsquedas realizadas por el bot).
-- Chistes y humor adulto (sin contenido sexual explícito).
-- Monedas virtuales.
-
-Los switches se aplican en el servidor y se guardan en /data/state.json. El dueño mantiene acceso a esas funciones. Menú, información, ping y cancelar siguen disponibles. Enciende/apaga y pulsa Guardar configuración; un aviso indica si hay cambios pendientes. Conserva la configuración de grupos de V4 y añade permisos de miembros habilitados por defecto.
-
-## Qué cambió
-- Escucha message_create, de modo que también reconoce comandos de la cuenta vinculada. Distingue el grupo destinatario de los mensajes propios y evita responder a sus propias respuestas firmadas.
-- Consulta grupos con límite de 20 segundos por sesión y resultados parciales cuando la otra sesión no responde.
-- Las peticiones del panel terminan tras 30 segundos con un error visible. El botón vuelve a estar disponible para reintentar.
-- Se muestran progreso de carga, estado WhatsApp y errores de arranque; hay Reiniciar conexión sin eliminar la sesión.
-- Se desactiva la caché de versión web y la limitación de temporizadores del navegador en segundo plano para reducir fuentes de bloqueo. Sigue usando whatsapp-web.js 1.34.8; no cambia a una bifurcación desconocida.
-- Las respuestas normales se envían como texto para evitar que una subida de imagen bloquee incluso ping. El menú mantiene el avatar.
-- Administración reservada al número vinculado y permisos por función para miembros.
-
-## Stickers y audio
-- *DAGIL sticker: responde a una imagen o video corto (máximo 10 segundos).
-- *DAGIL stickeraudio: responde a un video CON audio; intenta sticker nativo con audio, máximo 25 segundos. EXPERIMENTAL: no se ha comprobado recepción en una cuenta real. Si WhatsApp no lo admite, no promete éxito ni lo sustituye silenciosamente por MP4.
-- *DAGIL audiosticker: asistente de video MP4 con música. Envía video, música y *DAGIL fragmento 0 10. No es un sticker nativo. Puedes responder al MP4 con *DAGIL stickeraudio para intentar convertirlo.
-
-Se conservan la firma y el humor de V4. Todas las respuestas de texto incluyen:
+Las respuestas conservan la firma:
 SOY ESAU UN BOT IGNORANTE HAHAAHA
 BOT CREADO POR DAGIL
 
-## Verificación realizada
-17 pruebas automatizadas, incluidas pruebas del manejador con cliente simulado: bloqueo de expulsión para otro administrador, orden del dueño, switches y selección del bot principal. Prueba HTTP de autenticación, estado, grupos y origen externo. Comprobación de sintaxis y del parche experimental de audio. Ninguna prueba envió mensajes reales ni expulsó personas.
-No se ha accedido a tu Railway ni conectado una cuenta de WhatsApp desde este entorno. Esta versión corrige bloqueos del programa y añade diagnóstico; no garantiza compatibilidad permanente con WhatsApp Web ni valida el arranque en tu despliegue.
+## Reparación del recorrido de comandos
+Los comandos normales ya no consultan participantes ni resuelven identificadores antes de responder. Solo las funciones que necesitan participantes los consultan. Antes esa consulta podía impedir incluso ping.
 
-## Diagnóstico
-Si sigue fallando, envía el estado del número y los últimos Deploy Logs; oculta QR, códigos y contraseñas. No publiques .env, datos, sesiones ni node_modules en GitHub. Mantén una réplica por volumen de sesiones.
+Recepción por message_create y message, con deduplicación. Hay lectura de respaldo de comandos recientes ya cargados cada 7 segundos para cubrir eventos perdidos. No consulta todo el historial ni procesa mensajes anteriores a la puesta en marcha de ese respaldo. Se conserva el límite de antigüedad de dos minutos. No responde automáticamente a conversaciones desactivadas.
+
+Las respuestas no esperan a marcar el chat como leído. El envío de imágenes, texto y archivos tiene límite de espera y muestra errores. El panel distingue último comando recibido de último envío aceptado por WhatsApp. Eso no demuestra entrega o lectura del destinatario.
+
+Se conserva la recuperación limitada de Chromium. Si se cierra, la recuperación vuelve a usar la sesión guardada y se detiene al exceder tres intentos por diez minutos. Comprobar conexión verifica que responda el navegador, sin enviar mensajes a terceros.
+
+## Audio
+*DAGIL sticker: imagen o video corto, máximo 10 s. No conserva sonido.
+*DAGIL stickeraudio: responde a video con sonido, máximo 25 s; sticker nativo con audio EXPERIMENTAL, no comprobado en una cuenta real.
+*DAGIL audiosticker: asistente de MP4 con música. Envía video, música y *DAGIL fragmento 0 10. El resultado sigue siendo un video, no un sticker nativo.
+
+Las búsquedas devuelven enlaces, no descargan contenido. No se incluyen funciones de bloqueo de aplicaciones, rastreo oculto ni contenido sexual explícito.
+
+## Validación
+Pruebas locales de comandos de grupos y privados sin consulta de participantes, aliases y permisos aislados, rechazo de administración ajena, deduplicación, recepción de respaldo con objetos Message reales de la biblioteca, guardado HTTP y retrato en respuestas. No se conectó una cuenta real de WhatsApp ni se enviaron mensajes reales durante estas pruebas. Debes comprobar el envío/recepción en Railway después de actualizar.
+
+La comprobación visual ui-check.mjs requiere una instalación funcional de Chromium y admite CHROME_PATH. No se completó en este entorno: existe el lanzador del sistema pero falta su ejecutable. El chequeo de sintaxis de la interfaz sí se completó. Las dependencias de Chromium del Dockerfile se instalan durante la construcción en Railway.

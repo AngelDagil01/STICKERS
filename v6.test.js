@@ -1,0 +1,15 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {commandAllowed,acceptMessage,parseCommand} from './core.js';import {portraitSender} from './sender.js';import {commands} from './commands.js';
+const dir=fs.mkdtempSync(path.join(os.tmpdir(),'dagil-v6-'));process.env.ADMIN_PASSWORD='prueba-version6-123456';process.env.DATA_DIR=dir;const {handle,db,states}=await import('./server.js');
+test('switch individual respeta alias, dueño y aislamiento entre chats',()=>{assert.equal(commandAllowed({commands:{sticker:false}},'s',true),false);assert.equal(commandAllowed({commands:{sticker:false}},'sticker',false),false);assert.equal(commandAllowed({commands:{}},'s',false),true);assert.equal(commands.length,43);assert.equal(parseCommand('*DAGIL SA').command,'stickeraudio')});
+test('admite contactos c.us y lid, excluye estados y canales',()=>{const m={body:'*DAGIL ping',timestamp:Date.now()/1000,fromMe:false};for(const from of ['123@g.us','50212345678@c.us','12345@lid'])assert.equal(acceptMessage({...m,from}),true);for(const from of ['status@broadcast','123@newsletter'])assert.equal(acceptMessage({...m,from}),false)});
+test('todas las respuestas de texto incluyen el retrato y la firma',async()=>{const calls=[],photo={mimetype:'image/png',data:'retrato'},send=portraitSender(async(...x)=>{calls.push(x);return {id:'ok'}},photo);await send('123@g.us','Pong');assert.equal(calls.length,1);assert.equal(calls[0][1],photo);assert.match(calls[0][2].caption,/BOT CREADO POR DAGIL/);assert.match(calls[0][2].caption,/Pong/);await send('123@g.us',{mimetype:'video/mp4',data:'archivo'});assert.equal(calls[1][1],photo);assert.equal(calls[2][1].mimetype,'video/mp4')});
+test('ping y juegos funcionan sin pedir participantes, también en privado; deduplica entregas',async()=>{
+ const n='50235029477',sent=[];states.get(n).status='conectado';const c={info:{wid:{_serialized:n+'@c.us'}},sendMessage:async(to,text)=>{sent.push({to,text})},pupPage:{evaluate:()=>{throw Error('no debe consultar participantes para responder')}}};let i=1000;
+ const m=(chat,body,author)=>({fromMe:false,from:chat,to:n+'@c.us',author,timestamp:Date.now()/1000,body,id:{_serialized:String(i++)},getChat:()=>{throw Error('no consultar chat')}});
+ for(const id of ['700@g.us','50212345678@c.us'])db.groups[id]={enabled:true,primary:n,commands:{},permissions:{}};
+ const msg=m('700@g.us','*DAGIL ping','10@c.us');await handle(c,n,msg);assert.match(sent.at(-1).text,/Pong/);const count=sent.length;await handle(c,n,msg);assert.equal(sent.length,count);
+ await handle(c,n,m('700@g.us','*DAGIL dado','11@c.us'));assert.match(sent.at(-1).text,/🎲/);
+ await handle(c,n,m('50212345678@c.us','*DAGIL ping'));assert.match(sent.at(-1).text,/Pong/);
+ db.groups['701@g.us']={enabled:true,primary:n,commands:{sticker:false}};await handle(c,n,m('701@g.us','*DAGIL s','12@c.us'));assert.match(sent.at(-1).text,/desactivada/);
+ await handle(c,n,m('702@g.us','*DAGIL ping','13@c.us'));assert.equal(sent.at(-1).to,'701@g.us');fs.rmSync(dir,{recursive:true,force:true});
+});
