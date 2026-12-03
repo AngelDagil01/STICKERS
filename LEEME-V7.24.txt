@@ -1,0 +1,6 @@
+DAGIL V7.24 — Actualización acumulativa para subir sobre el repositorio existente (no es un repositorio completo).
+Conserva V7.23 y el motor de descarga. No reemplazar ni borrar /data.
+En un grupo activo, el número vinculado puede ejecutar *DAGIL antidelete on/off y *DAGIL antiver on/off. Ambas funciones inician apagadas.
+Cada miembro que quiera avisos de borrado ejecuta *DAGIL consentir on; off revoca su autorización. Solo se informa que hubo un borrado, sin guardar ni reenviar el contenido. La detección depende del evento de revocación de WhatsApp.
+Responder a un mensaje con .ver o *DAGIL ver solicita que el autor lo reenvíe voluntariamente. El autor adjunta una foto/video normal con el comando de aceptación que incluye un token temporal. No se captura ni descarga el original de una sola visualización.
+Los switches de comandos del panel permiten bloquear los nuevos comandos por chat; la activación funcional se realiza por los comandos on/off indicados. Pruebas locales: node test-consent-v724.mjs. Falta validar compilación completa y eventos reales de WhatsApp en Railway.

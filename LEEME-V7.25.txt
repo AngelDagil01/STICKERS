@@ -1,0 +1,5 @@
+DAGIL V7.25 - recuperación QR
+Sube el contenido completo de este ZIP encima de los archivos existentes de GitHub. No borres los archivos base del repositorio ni el volumen /data.
+Después del despliegue, pulsa Iniciar conexión en el número afectado. Si WhatsApp devuelve LOGOUT, se eliminan únicamente las credenciales invalidadas de ese número y se intenta generar un QR nuevo una vez. Si vuelve a fallar, pulsa Iniciar conexión manualmente. No se reinician las credenciales por cortes temporales.
+Incluye los parches V7.24 y anteriores. No requiere motor Windows.
+Validación: sintaxis del parche; pendiente compilación completa y prueba de vinculación en Railway.

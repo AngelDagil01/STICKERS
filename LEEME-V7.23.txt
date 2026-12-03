@@ -1,0 +1,3 @@
+V7.23 — basada en V7.22. Subir los archivos sobre el repositorio existente.
+Reinicio ALWAYS requiere un plan Railway compatible; si no, usar ON_FAILURE y el máximo permitido por el plan. No garantiza disponibilidad absoluta ni recuperación de sesiones revocadas. No habilitar Serverless/App Sleeping si se quiere servicio continuo. Volumen /data se conserva.
+Ayuda específica: *DAGIL muscia -> *DAGIL musica Pobre Diabla; errores de ejecución incluyen ejemplo de su comando. No se implementa extracción de contenido de una sola visualización.
