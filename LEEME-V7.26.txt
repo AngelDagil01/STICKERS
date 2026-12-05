@@ -1,0 +1,4 @@
+DAGIL V7.26 — Modo Chiqui
+Sube todos los archivos de este ZIP sobre el repositorio existente, sin borrar los archivos base ni /data. Conserva los parches QR V7.25 y anteriores. El ZIP es una actualización, no un proyecto independiente.
+En el panel, guarda primero el grupo y su número principal. En Identidad del bot en este chat activa Modo Chiqui. El cambio se guarda por grupo, está desactivado inicialmente y no cambia la foto de perfil de WhatsApp. Al apagarlo se restaura la identidad previa. Respuestas normales usan la imagen circular y humor ficticio de partidas/tokens; respuestas compactas mantienen su formato. 125 combinaciones por grupo antes de barajar de nuevo. No se usan insultos discriminatorios ni expresiones de autolesión o desprecio personal.
+Validación: sintaxis de archivos nuevos y modificados. Falta compilación completa con archivos base y prueba real en WhatsApp/Railway.
