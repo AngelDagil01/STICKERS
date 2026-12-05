@@ -1,0 +1,1 @@
+V7.28: se corrige el ancla de version 7.24.0 del parche Chiqui, que causaba el fallo de compilacion. Subir conservando los archivos base. El switch aparece en Identidad del bot para grupos. Prueba de parche sobre anclas representativas y sintaxis OK; verificar despliegue real.
