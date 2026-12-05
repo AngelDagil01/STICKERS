@@ -12,3 +12,12 @@ patch('sender.js',s=>{
  // Keep actual command output intact; separate fictional line from it. Compact media replies remain unchanged.
  return rep(s,'const format=t=>styled(t).replace(',"const format=t=>brand.chiqui?String(t)+'\\n\\n'+chiquiLine(to)+'\\nBOT CREADO POR DAGIL':styled(t).replace(");
 });
+
+const htmlFile='public/index.html';
+const html=fs.readFileSync(htmlFile,'utf8');
+const updated=html.replace(/src="\/branding\.js(?:\?[^" ]*)?"/g,'src="/branding.js?v=727"');
+if(!updated.includes('src="/branding.js?v=727"'))throw Error('V7.27: no se encontró el script branding.js');
+fs.writeFileSync(htmlFile,updated);
+const serverFile='server.js';
+const server=fs.readFileSync(serverFile,'utf8');
+fs.writeFileSync(serverFile,server.replace("version:'7.26.0'","version:'7.27.0'"));

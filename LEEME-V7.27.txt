@@ -1,0 +1,5 @@
+DAGIL V7.27 — Switch Chiqui visible
+Actualización acumulativa sobre el repositorio existente. No borrar archivos base ni volumen /data.
+El switch aparece debajo del título Identidad del bot en este chat, para grupos. Se actualiza la referencia branding.js?v=727 para evitar caché anterior. Se guardan las preferencias por grupo con el endpoint V7.26. 250 combinaciones de humor sobre partidas y tokens de Fortnite sin repetición en cada ciclo mientras el proceso esté activo. Las respuestas multimedia compactas conservan su formato.
+Subir archivos conservando carpetas, comprobar que Railway construya usando Dockerfile (no Railpack) y que el despliegue termine correctamente. Abrir panel con Ctrl+F5. Verificar versión 7.27.0 en /api/status tras iniciar sesión. No se modifica el servidor en vivo con este ZIP.
+Pruebas: sintaxis de branding.js, módulo de variantes y parche; 250 combinaciones únicas y prefijo/tokens verificados. No se ha probado compilación completa ni WhatsApp real.
